@@ -183,7 +183,7 @@
                                 <i class="fa-solid fa-headset"></i>
                             </div>
                             <div class="kz-htld-quick-info">
-                                <div class="kz-htld-quick-label">Concierge</div>
+                                <div class="kz-htld-quick-label">Front Desk / Help</div>
                                 <div class="kz-htld-quick-val">24/7 Dedicated</div>
                             </div>
                         </div>

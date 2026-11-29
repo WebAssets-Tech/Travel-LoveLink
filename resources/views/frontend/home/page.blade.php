@@ -142,7 +142,7 @@
                                 <i class="fa-solid fa-headset"></i>
                             </div>
                             <h5 class="mb-1 fw-bold text-white">Need Assistance?</h5>
-                            <p class="small text-white-50 mb-3">Our dedicated travel concierge is available 24/7 to resolve your inquiries.</p>
+                            <p class="small text-white-50 mb-3">Our dedicated travel support team is available 24/7 to resolve your inquiries.</p>
                             <div class="d-grid gap-2">
                                 <a href="https://wa.me/917006921780" target="_blank" class="kz-help-btn-wa">
                                     <i class="fa-brands fa-whatsapp me-2"></i> WhatsApp Support

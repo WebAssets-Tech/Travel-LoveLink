@@ -18,7 +18,7 @@
 ============================== -->
 <section class="kz-contact-hero-sec py-3 text-center position-relative overflow-hidden" style="background: linear-gradient(180deg, #f8fafc 0%, #edf2f7 100%); border-bottom: 1px solid rgba(11,61,145,0.08);">
     <div class="container position-relative" style="z-index: 2;">
-        <span class="kz-about-eyebrow" style="font-size: 11px; letter-spacing: 0.12em; color: #0B3D91;">24/7 CONCIERGE & SUPPORT</span>
+        <span class="kz-about-eyebrow" style="font-size: 11px; letter-spacing: 0.12em; color: #0B3D91;">24/7 TRAVEL SUPPORT</span>
         <h1 class="kz-about-sec-title my-1" style="font-size: 24px; font-weight: 800; color: #072355;">We’d Love to Plan Your Next Journey</h1>
         <p class="text-muted small mx-auto mb-0" style="max-width: 520px; font-size: 12.5px;">Have questions about customized Kashmir, Ladakh, domestic or international tour packages? Our specialists are active 24/7.</p>
     </div>
@@ -123,7 +123,7 @@
             <div class="col-lg-4 col-md-6 col-12">
                 <div class="kz-bento-card kz-bento-channel-card h-100">
                     <span class="kz-bento-tag"><i class="fa-solid fa-headset text-primary"></i> Instant Contact</span>
-                    <h5 class="kz-bento-subtitle mt-1 mb-3">Call & WhatsApp Concierge</h5>
+                    <h5 class="kz-bento-subtitle mt-1 mb-3">Call & WhatsApp Support</h5>
                     
                     <div class="d-flex flex-column gap-2">
                         <a href="https://wa.me/{{ $phoneClean }}" target="_blank" class="kz-channel-item kz-channel-wa">

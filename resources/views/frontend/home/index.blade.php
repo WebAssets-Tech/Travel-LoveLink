@@ -306,7 +306,7 @@ Destinations Section
                             <h3 class="kz-cat-title">
                                 <a href="{{ route('tours.by.category', $category->slug) }}">{{ $category->name }}</a>
                             </h3>
-                            <p class="kz-cat-desc">Curated itineraries & bespoke travel experiences</p>
+                            <p class="kz-cat-desc">Custom tour packages &amp; personalized trips</p>
                             <a class="kz-cat-btn" href="{{ route('tours.by.category', $category->slug) }}">
                                 <span>View Tours</span>
                                 <span class="kz-cat-btn-arrow"><i class="ti ti-arrow-up-right"></i></span>

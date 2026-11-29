@@ -311,10 +311,10 @@
                 <div class="p-4 rounded-4 h-100" style="border: 1.5px solid rgba(221, 171, 67, 0.4); background: linear-gradient(135deg, #ffffff 0%, #fefcf8 100%); box-shadow: 0 8px 24px rgba(11,61,145,0.06);">
                     <div class="small fw-bold text-uppercase" style="color: #b8860b; letter-spacing: 0.1em; margin-bottom: 4px;">Direct Booking Assistance</div>
                     <h4 class="mb-2" style="font-size: 18px; font-weight: 700; color: #072355;">Custom Luxury Resort & Houseboat Deals</h4>
-                    <p class="text-muted small mb-3">Speak directly with our local Kashmir concierge for customized room upgrades, Dal Lake shikara packages, and exclusive seasonal discounts.</p>
+                    <p class="text-muted small mb-3">Speak directly with our local Kashmir travel experts for customized room upgrades, Dal Lake shikara packages, and exclusive seasonal discounts.</p>
                     <div class="d-flex flex-wrap gap-2">
                         <a href="https://wa.me/{{ $phoneRaw }}?text={{ urlencode('Hi Love Link, I would like to inquire about hotel reservations.') }}" target="_blank" class="btn text-white flex-grow-1 text-center py-2 rounded-pill fw-bold" style="background: #25D366; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35); font-size: 13px;">
-                            <i class="fab fa-whatsapp fs-5 me-1"></i> WhatsApp Concierge
+                            <i class="fab fa-whatsapp fs-5 me-1"></i> WhatsApp Support
                         </a>
                         <a href="tel:{{ $phoneRaw }}" class="btn text-white flex-grow-1 text-center py-2 rounded-pill fw-bold" style="background: #0B3D91; font-size: 13px;">
                             <i class="fas fa-phone-alt me-1"></i> Call {{ $phoneNumber }}

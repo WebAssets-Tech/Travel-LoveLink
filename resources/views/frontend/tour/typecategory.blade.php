@@ -10,7 +10,7 @@
 @endphp
 <div class="kz-about-page-hero py-3 text-center position-relative overflow-hidden mb-4" {!! breadcrumbBgAttrs($typeCategoryBg, $setting ?? null, true, true) !!}>
     <div class="container">
-        <span class="kz-about-hero-tag" style="font-size: 11px; letter-spacing: 0.12em; color: #ddab43;">CURATED PACKAGES</span>
+        <span class="kz-about-hero-tag" style="font-size: 11px; letter-spacing: 0.12em; color: #ddab43;">FEATURED PACKAGES</span>
         <h1 class="kz-about-hero-title mb-1" style="font-size: 26px; font-weight: 800; color: #ffffff;">{{ $type }} Tours & Packages</h1>
         <ul class="kz-about-hero-breadcrumb d-flex justify-content-center align-items-center gap-2 list-unstyled mb-0" style="font-size: 12px; color: rgba(255,255,255,0.75);">
             <li><a href="{{ route('home') }}" style="color: #ffffff; text-decoration: none;">Home</a></li>

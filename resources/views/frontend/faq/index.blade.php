@@ -99,7 +99,7 @@
                         <div class="kz-faq-empty-box">
                             <i class="fas fa-question-circle"></i>
                             <h4>No FAQs Available Yet</h4>
-                            <p>Please check back shortly or reach out to our 24/7 travel concierge using the inquiry form.</p>
+                            <p>Please check back shortly or reach out to our 24/7 travel support team using the inquiry form.</p>
                         </div>
                     @endforelse
                 </div>
@@ -123,7 +123,7 @@
                     <div class="kz-faq-concierge-box mb-4">
                         <div class="kz-faq-concierge-badge">
                             <i class="fas fa-headset"></i>
-                            <span>24/7 Travel Concierge</span>
+                            <span>24/7 Travel Assistance</span>
                         </div>
                         <h3 class="kz-faq-concierge-title">Still Have Questions?</h3>
                         <p class="kz-faq-concierge-text">

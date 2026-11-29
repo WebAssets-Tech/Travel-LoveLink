@@ -65,7 +65,7 @@ class SeoEngine
         } catch (\Throwable $e) {
             // Fail-safe: never break page rendering if an unexpected exception occurs
             return '<title>' . e(config('app.name', 'Love Link Tour & Travels')) . '</title>' .
-                   '<meta name="description" content="Handcrafted Kashmir & Ladakh holiday packages with private cabs, luxury houseboats & 24/7 local concierge.">' .
+                   '<meta name="description" content="Custom Kashmir & Ladakh holiday packages with private cabs, luxury houseboats & 24/7 local support team.">' .
                    '<link rel="canonical" href="' . e(url()->current()) . '">';
         }
     }
@@ -219,7 +219,7 @@ class SeoEngine
             ? $tour->meta_description
             : (!empty($tour->short_description)
                 ? Str::limit(strip_tags($tour->short_description), 155)
-                : "Book {$tour->title} with {$brand}. Includes private sanitized cab, verified hotel/houseboat stays & 24/7 native ground concierge in Kashmir.");
+                : "Book {$tour->title} with {$brand}. Includes private sanitized cab, verified hotel/houseboat stays & 24/7 local support team in Kashmir.");
         $ctx->keywords = !empty($tour->meta_keywords)
             ? $tour->meta_keywords
             : "{$tour->title}, Kashmir tour package, Srinagar holiday package, Kashmir itinerary, {$brand}";
@@ -268,7 +268,7 @@ class SeoEngine
         $ctx->title = !empty($houseboat->meta_title) ? $houseboat->meta_title : "{$title}{$loc} | Luxury Houseboat | {$brand}";
         $ctx->description = !empty($houseboat->meta_description)
             ? $houseboat->meta_description
-            : Str::limit(strip_tags($houseboat->description ?? "Book {$title}{$loc} with authentic cedarwood interiors, shikara rides & local concierge through {$brand}."), 155);
+            : Str::limit(strip_tags($houseboat->description ?? "Book {$title}{$loc} with authentic cedarwood interiors, shikara rides & 24/7 local support through {$brand}."), 155);
         $ctx->keywords = !empty($houseboat->meta_keywords)
             ? $houseboat->meta_keywords
             : "{$title}, houseboats in {$houseboat->location}, Dal Lake houseboat, Nigeen Lake houseboat, {$brand}";
@@ -348,7 +348,7 @@ class SeoEngine
         $ctx->title = !empty($activity->meta_title) ? $activity->meta_title : "{$activity->title} in Kashmir | Adventure & Experiences | {$brand}";
         $ctx->description = !empty($activity->meta_description)
             ? $activity->meta_description
-            : Str::limit(strip_tags($activity->description ?? "Book {$activity->title} experience in Kashmir. Verified guides, transparent quotes & direct local concierge with {$brand}."), 155);
+            : Str::limit(strip_tags($activity->description ?? "Book {$activity->title} experience in Kashmir. Verified guides, transparent quotes & direct local assistance with {$brand}."), 155);
         $ctx->keywords = !empty($activity->meta_keywords)
             ? $activity->meta_keywords
             : "{$activity->title}, Kashmir activities, adventure sports Kashmir, Shikara ride, Gondola Gulmarg, {$brand}";
@@ -444,7 +444,7 @@ class SeoEngine
             ];
         } else {
             $ctx->title = "Kashmir & Ladakh Tour Packages 2026 | Handcrafted Itineraries | {$brand}";
-            $ctx->description = "Browse premium Kashmir holiday packages with private sanitized cabs, luxury houseboats & 24/7 native ground concierge. Direct local operator pricing.";
+            $ctx->description = "Browse premium Kashmir holiday packages with private sanitized cabs, luxury houseboats & 24/7 on-ground support. Direct local operator pricing.";
             $ctx->keywords = "Kashmir tour packages, Srinagar holiday, Ladakh packages, Kashmir honeymoon package, {$brand}";
             $ctx->breadcrumbs = [
                 ['name' => 'Home', 'url' => url('/')],
@@ -520,7 +520,7 @@ class SeoEngine
             : "{$brand} — 5.0★ Tour Operator in Srinagar Kashmir | Packages, Cabs & Stays";
         $ctx->description = !empty($setting->meta_description)
             ? $setting->meta_description
-            : "Handcrafted Kashmir & Ladakh holiday packages. Private sanitized cabs, luxury houseboats & custom itineraries. 5.0★ rated native concierge in Srinagar.";
+            : "Custom Kashmir & Ladakh holiday packages. Private sanitized cabs, luxury houseboats & travel plans. 5.0★ rated local team in Srinagar.";
         $ctx->keywords = !empty($setting->meta_keywords)
             ? $setting->meta_keywords
             : "{$brand}, Kashmir tour packages, Srinagar tour operator, Kashmir honeymoon package, Srinagar car rental with driver, Ladakh tour packages, Kashmir houseboats";
@@ -902,7 +902,7 @@ class SeoEngine
                 ['@type' => 'PropertyValue', 'name' => 'Duration', 'value' => $tour->duration ?? 'Customized'],
                 ['@type' => 'PropertyValue', 'name' => 'Vehicle', 'value' => 'Private Sanitized Cab Included'],
                 ['@type' => 'PropertyValue', 'name' => 'Stays', 'value' => 'Hotel & Traditional Houseboat'],
-                ['@type' => 'PropertyValue', 'name' => 'Concierge', 'value' => '24/7 Dedicated Native Ground Care'],
+                ['@type' => 'PropertyValue', 'name' => 'Support', 'value' => '24/7 Dedicated Local Ground Care'],
             ]
         ];
 
@@ -1217,7 +1217,7 @@ class SeoEngine
                     'name' => 'Is it safe to travel to Kashmir with family and kids?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => "Absolutely. Kashmir welcomes millions of domestic and international travelers each year. Our 24/7 on-ground concierge and local driver network ensure a seamless, safe, and comfortable family vacation."
+                        'text' => "Absolutely. Kashmir welcomes millions of domestic and international travelers each year. Our 24/7 on-ground support team and local driver network ensure a seamless, safe, and comfortable family vacation."
                     ]
                 ],
                 [

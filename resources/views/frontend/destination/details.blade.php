@@ -118,9 +118,9 @@
 <section class="space-bottom" style="padding-top: 15px; padding-bottom: 70px; background: #fbfcfe;">
     <div class="container">
         <div class="title-area text-center mb-40">
-            <span class="sub-title" style="color: #ddab43; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; font-size: 13px;">Curated Itineraries</span>
+            <span class="sub-title" style="color: #ddab43; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; font-size: 13px;">Popular Tour Packages</span>
             <h2 class="sec-title" style="color: #0b3358; font-size: 32px; font-weight: 800; margin-top: 8px;">Tour Packages Including {{ $destination->name }}</h2>
-            <p class="text-muted" style="max-width: 650px; margin: 10px auto 0;">Explore our best handcrafted tour itineraries and holiday packages featuring {{ $destination->name }}.</p>
+            <p class="text-muted" style="max-width: 650px; margin: 10px auto 0;">Explore our best holiday packages and tour plans featuring {{ $destination->name }}.</p>
         </div>
         <div class="row gy-4">
             @foreach($tours as $item)

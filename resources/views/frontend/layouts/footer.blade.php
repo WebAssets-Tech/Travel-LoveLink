@@ -13,13 +13,13 @@
                         <span>KASHMIR &amp; LADAKH DESTINATION SPECIALISTS</span>
                     </div>
                     <h3 class="kz-ftr-cta-title">Begin Your Himalayan Journey With True Locals</h3>
-                    <p class="kz-ftr-cta-subtitle">Bespoke itineraries &bull; 100% In-house luxury fleet &bull; Private houseboats &bull; 24/7 on-ground concierge</p>
+                    <p class="kz-ftr-cta-subtitle">Custom tour plans &bull; 100% In-house luxury fleet &bull; Private houseboats &bull; 24/7 on-ground support</p>
                 </div>
                 <div class="kz-ftr-cta-actions">
                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $setting->phone ?? '+917006338617') }}?text=Hello%20LoveLink%20Travels,%20I%20would%20like%20to%20plan%20a%20luxury%20Himalayan%20journey" target="_blank" rel="noopener noreferrer" class="kz-ftr-btn-wa">
                         <span class="kz-pulse-dot"></span>
                         <i class="fab fa-whatsapp"></i>
-                        <span>WhatsApp VIP Concierge</span>
+                        <span>WhatsApp Helpdesk</span>
                     </a>
                     <button type="button" class="kz-ftr-btn-custom" data-bs-toggle="modal" data-bs-target="#globalContactModal">
                         <i class="fas fa-paper-plane me-1"></i>
@@ -189,8 +189,6 @@
             <div class="kz-ftr-bottom-inner">
                 <p class="copyright-text kz-copy">
                     &copy; {{ date('Y') }} <strong>Love Link Tour and Travels</strong>. All Rights Reserved.
-                    <span class="footer-copy-divider">|</span>
-                    Developed &amp; Designed by <a href="https://webassets.tech/" target="_blank" rel="noopener noreferrer" class="footer-credit-link">Web Assets</a>
                 </p>
                 <div class="kz-safe-badge d-none d-lg-flex">
                     <i class="fas fa-shield-alt text-gold me-2"></i>

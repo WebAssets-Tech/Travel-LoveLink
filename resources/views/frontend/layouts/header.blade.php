@@ -174,7 +174,7 @@
             <a href="tel:{{ $drawerPhone }}" class="kz-drawer-vip-card">
                 <span class="kz-drawer-vip-ico"><i class="fas fa-phone-alt"></i></span>
                 <div class="kz-drawer-vip-txt">
-                    <strong>24/7 Concierge</strong>
+                    <strong>24/7 Helpline</strong>
                     <span>{{ $drawerPhone }}</span>
                 </div>
                 <span class="kz-drawer-live-pill">LIVE</span>
@@ -353,7 +353,7 @@
                                         <span class="kz-ent-strong">Always Here:</span>
                                         <span class="kz-ent-text">Dedicated Ground Coordinators in Srinagar &amp; Leh for Seamless Trips</span>
                                     </div>
-                                    <a href="https://api.whatsapp.com/send?phone={{ $hdr_wa_clean }}&text=Hi%20LoveLink%2C%20I%20would%20like%20to%20plan%20a%20tour" target="_blank" class="kz-ent-action" title="WhatsApp Concierge">
+                                    <a href="https://api.whatsapp.com/send?phone={{ $hdr_wa_clean }}&text=Hi%20LoveLink%2C%20I%20would%20like%20to%20plan%20a%20tour" target="_blank" class="kz-ent-action" title="WhatsApp Support">
                                         <span class="kz-ent-action-txt">Chat</span>
                                         <i class="fab fa-whatsapp"></i>
                                     </a>
