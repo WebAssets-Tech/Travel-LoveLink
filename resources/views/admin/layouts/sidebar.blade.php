@@ -466,6 +466,22 @@
                 </li>
                 @endcanany
 
+                @canany(['view-payment-option', 'create-payment-option', 'edit-payment-option', 'delete-payment-option', 'edit-setting', 'view-setting'])
+                @php $payOptActive = request()->routeIs('payment-option.*'); @endphp
+                <li class="{{ $payOptActive ? 'mm-active' : '' }}">
+                    <a href="javascript:void(0);" class="has-arrow waves-effect {{ $payOptActive ? 'mm-active' : '' }}">
+                        <i class="bx bx-credit-card"></i>
+                        <span>Payment Options</span>
+                    </a>
+                    <ul class="sub-menu {{ $payOptActive ? 'mm-show' : '' }}" aria-expanded="{{ $payOptActive ? 'true' : 'false' }}">
+                        <li><a href="{{ route('payment-option.index') }}" class="{{ request()->routeIs('payment-option.index') ? 'active' : '' }}">View Payment Options</a></li>
+                        @canany(['create-payment-option', 'edit-setting'])
+                        <li><a href="{{ route('payment-option.create') }}" class="{{ request()->routeIs('payment-option.create') ? 'active' : '' }}">Add Payment Option</a></li>
+                        @endcanany
+                    </ul>
+                </li>
+                @endcanany
+
                 @canany(['edit-setting', 'view-setting'])
                 <li class="{{ request()->routeIs('setting.*') ? 'mm-active' : '' }}">
                     <a href="{{ route('setting.edit', 1) }}" class="waves-effect {{ request()->routeIs('setting.*') ? 'active' : '' }}">

@@ -15,6 +15,8 @@ use App\Models\Testimonial;
 use App\Models\Cab;
 use App\Models\Hotel;
 use App\Models\Houseboat;
+use App\Models\PaymentOption;
+use App\Models\PaymentReceipt;
 use App\Models\DestinationWedding;
 use App\Models\Tour;
 use App\Models\TourCategory;
@@ -722,6 +724,162 @@ class WebsiteController extends Controller
             ->get();
         $houseboatcategories = Houseboat::where('status', 1)->select('category', DB::raw('COUNT(*) as count'))->groupBy('category')->get();
         return view('frontend.houseboat.details', compact('houseboat', 'houseboatcategories', 'houseboatlocations'));
+    }
+
+    public function payments()
+    {
+        $options = PaymentOption::where('status', 1)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $bankOptions = $options->where('option_type', 'bank')->values();
+        $upiOptions = $options->where('option_type', 'upi')->values();
+        $cardOptions = $options->where('option_type', 'card')->values();
+        $gatewayOptions = $options->where('option_type', 'gateway')->values();
+
+        return view('frontend.home.payments', compact('bankOptions', 'upiOptions', 'cardOptions', 'gatewayOptions'));
+    }
+
+    public function razorpayOrder(Request $request)
+    {
+        $validated = $request->validate([
+            'amount'            => 'required|numeric|min:1|max:5000000',
+            'name'              => 'nullable|string|max:120',
+            'email'             => 'nullable|email|max:150',
+            'phone'             => 'nullable|string|max:40',
+            'booking_reference' => 'nullable|string|max:200',
+            'notes'             => 'nullable|string|max:500',
+        ]);
+
+        $gateway = PaymentOption::where('status', 1)
+            ->where('option_type', 'gateway')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->first();
+
+        $keyId = trim((string) ($gateway?->razorpay_key ?: config('services.razorpay.key')));
+        $envKeyId = trim((string) config('services.razorpay.key'));
+        $keySecret = trim((string) config('services.razorpay.secret'));
+        $amountPaise = (int) round(((float) $validated['amount']) * 100);
+
+        if ($keyId === '') {
+            return response()->json(['ok' => false, 'message' => 'Razorpay key is not configured.'], 422);
+        }
+
+        // Create a server-side Razorpay Order when matching secret credentials exist
+        if ($keySecret !== '' && ($envKeyId === '' || $keyId === $envKeyId)) {
+            try {
+                $response = Http::withBasicAuth($keyId, $keySecret)
+                    ->timeout(15)
+                    ->post('https://api.razorpay.com/v1/orders', [
+                        'amount'   => $amountPaise,
+                        'currency' => 'INR',
+                        'receipt'  => 'LL-' . now()->format('YmdHis') . '-' . random_int(100, 999),
+                        'notes'    => array_filter([
+                            'customer_name'     => $validated['name'] ?? null,
+                            'customer_email'    => $validated['email'] ?? null,
+                            'customer_phone'    => $validated['phone'] ?? null,
+                            'booking_reference' => $validated['booking_reference'] ?? null,
+                            'notes'             => $validated['notes'] ?? null,
+                        ]),
+                    ]);
+
+                if ($response->successful()) {
+                    $order = $response->json();
+                    return response()->json([
+                        'ok'       => true,
+                        'key'      => $keyId,
+                        'order_id' => $order['id'] ?? null,
+                        'amount'   => $order['amount'] ?? $amountPaise,
+                        'currency' => $order['currency'] ?? 'INR',
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                // Fall back to direct Checkout below if Orders API call fails
+            }
+        }
+
+        return response()->json([
+            'ok'       => true,
+            'key'      => $keyId,
+            'order_id' => null,
+            'amount'   => $amountPaise,
+            'currency' => 'INR',
+        ]);
+    }
+
+    public function razorpayVerify(Request $request)
+    {
+        $validated = $request->validate([
+            'razorpay_payment_id' => 'required|string|max:120',
+            'razorpay_order_id'   => 'nullable|string|max:120',
+            'razorpay_signature'  => 'nullable|string|max:256',
+            'amount'              => 'required|numeric|min:1|max:5000000',
+            'name'                => 'nullable|string|max:150',
+            'email'               => 'nullable|email|max:160',
+            'phone'               => 'nullable|string|max:40',
+            'booking_reference'   => 'nullable|string|max:220',
+            'notes'               => 'nullable|string|max:500',
+        ]);
+
+        $keySecret = trim((string) config('services.razorpay.secret'));
+        $verified = false;
+
+        if ($keySecret !== '' && !empty($validated['razorpay_order_id']) && !empty($validated['razorpay_signature'])) {
+            $expected = hash_hmac('sha256', $validated['razorpay_order_id'] . '|' . $validated['razorpay_payment_id'], $keySecret);
+            $verified = hash_equals($expected, $validated['razorpay_signature']);
+        }
+
+        $cleanToken = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $validated['razorpay_payment_id']), -8));
+        $receiptNo = 'LL-' . now()->timezone('Asia/Kolkata')->format('ymd') . '-' . ($cleanToken ?: random_int(1000, 9999));
+
+        $receipt = PaymentReceipt::firstOrCreate(
+            ['razorpay_payment_id' => $validated['razorpay_payment_id']],
+            [
+                'receipt_no'          => $receiptNo,
+                'razorpay_order_id'   => $validated['razorpay_order_id'] ?? null,
+                'razorpay_signature'  => $validated['razorpay_signature'] ?? null,
+                'is_verified'         => $verified,
+                'customer_name'       => $validated['name'] ?? 'Valued Traveler',
+                'customer_email'      => $validated['email'] ?? null,
+                'customer_phone'      => $validated['phone'] ?? null,
+                'booking_reference'   => $validated['booking_reference'] ?: 'Tour Package / Advance Payment',
+                'notes'               => $validated['notes'] ?? null,
+                'amount'              => round((float) $validated['amount'], 2),
+                'currency'            => 'INR',
+                'status'              => 'paid',
+                'paid_at'             => now(),
+            ]
+        );
+
+        session(['last_payment_receipt_no' => $receipt->receipt_no]);
+
+        return response()->json([
+            'ok'           => true,
+            'verified'     => $verified,
+            'payment_id'   => $receipt->razorpay_payment_id,
+            'order_id'     => $receipt->razorpay_order_id,
+            'receipt_no'   => $receipt->receipt_no,
+            'redirect_url' => route('home.payments.thankyou', ['receipt' => $receipt->receipt_no], false),
+        ]);
+    }
+
+    public function paymentThankYou(Request $request)
+    {
+        $receiptNo = trim((string) ($request->query('receipt') ?: session('last_payment_receipt_no')));
+
+        if ($receiptNo === '') {
+            return redirect()->route('home.payments');
+        }
+
+        $receipt = PaymentReceipt::where('receipt_no', $receiptNo)->first();
+
+        if (!$receipt) {
+            return redirect()->route('home.payments');
+        }
+
+        return view('frontend.home.payment-thank-you', compact('receipt'));
     }
 
     public function destinationweddingdetails($slug)

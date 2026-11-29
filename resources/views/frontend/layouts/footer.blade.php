@@ -270,7 +270,7 @@ $fsb_email = defined('CONTACT_EMAIL') ? CONTACT_EMAIL : ($setting->email ?? 'Lov
   </a>
 
   <!-- Pay Now -->
-  <a href="{{ url('https://razorpay.me/@lovelinktours') }}" class="fsb-btn fsb-pay" aria-label="Pay Now">
+  <a href="{{ route('home.payments') }}" class="fsb-btn fsb-pay" aria-label="Pay Now">
     <span class="fsb-icon">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="5" width="20" height="14" rx="2"/>

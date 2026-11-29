@@ -87,7 +87,7 @@ Destinations Section
         <div class="row align-items-center mb-3">
             <div class="col-lg-8">
                 <form class="search-form m-0" method="GET" action="{{ route('home.tour') }}">
-                    <div class="kt-search-bar" style="margin-top: 5px;">
+                    <div class="kt-search-bar">
                         <i class="fa fa-search kt-s-icon"></i>
                         <input type="text" name="search" placeholder="Enter Your Dream Destination!">
                         <button type="submit" class="kt-s-btn">Search</button>

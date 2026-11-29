@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\CabController;
 use App\Http\Controllers\Admin\HotelController;
 use App\Http\Controllers\Admin\HouseboatController;
+use App\Http\Controllers\Admin\PaymentOptionController;
 use App\Http\Controllers\Admin\DestinationWeddingController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\Auth\LoginController;
@@ -50,6 +51,10 @@ Route::get('/cabs', [WebsiteController::class, 'cabsindex'])->name('home.cabs');
 Route::get('/hotels', [WebsiteController::class, 'hotelsindex'])->name('home.hotels'); 
 Route::get('/houseboats', [WebsiteController::class, 'houseboatsindex'])->name('home.houseboats');
 Route::get('/about-us', [WebsiteController::class, 'aboutus'])->name('aboutus.index');
+Route::get('/payments', [WebsiteController::class, 'payments'])->name('home.payments');
+Route::post('/payments/razorpay/order', [WebsiteController::class, 'razorpayOrder'])->name('home.payments.razorpay.order')->middleware('throttle:20,1');
+Route::post('/payments/razorpay/verify', [WebsiteController::class, 'razorpayVerify'])->name('home.payments.razorpay.verify')->middleware('throttle:20,1');
+Route::get('/payments/thank-you', [WebsiteController::class, 'paymentThankYou'])->name('home.payments.thankyou');
 Route::get('/view-destination', [WebsiteController::class, 'destinationsindex'])->name('destinations.index');
 Route::get('/blogs', [WebsiteController::class, 'blogsindex'])->name('home.blogs'); 
 Route::get('/activity', [WebsiteController::class, 'activityindex'])->name('home.activity');
@@ -146,6 +151,7 @@ Route::prefix('admin')->middleware(['auth', 'verified'])->group(function () {
         'cab' => CabController::class,
         'hotel' => HotelController::class,
         'houseboat' => HouseboatController::class,
+        'payment-option' => PaymentOptionController::class,
         'destinationwedding' => DestinationWeddingController::class,
         'tour' => TourController::class,
         'touristguide' => TouristGuideController::class,
