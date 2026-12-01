@@ -90,7 +90,10 @@ Destinations Section
                     <div class="kt-search-bar">
                         <i class="fa fa-search kt-s-icon"></i>
                         <input type="text" name="search" placeholder="Enter Your Dream Destination!">
-                        <button type="submit" class="kt-s-btn">Search</button>
+                        <button type="submit" class="kt-s-btn" aria-label="Search">
+                            <span class="kt-s-btn-text">Search</span>
+                            <i class="fa-solid fa-magnifying-glass kt-s-btn-ico" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </form>
             </div>
@@ -98,6 +101,17 @@ Destinations Section
                 <div class="dst-toggle-group nav" id="countryTab" role="tablist">
                     <span class="dst-toggle-glider" aria-hidden="true"></span>
                     @foreach($countries as $index => $country)
+                    @php
+                        $countryKey = strtolower($country->slug ?? $country->name);
+                        $isDomestic = str_contains($countryKey, 'domestic') || str_contains($countryKey, 'india');
+                        $isInternational = str_contains($countryKey, 'international');
+                        $mobileIcon = $isDomestic
+                            ? 'fa-solid fa-location-dot'
+                            : ($isInternational ? 'fa-solid fa-globe' : 'fa-solid fa-map-location-dot');
+                        $mobileLabel = $isDomestic
+                            ? 'Dom'
+                            : ($isInternational ? 'Int' : \Illuminate\Support\Str::limit($country->name, 4, ''));
+                    @endphp
                     <button class="dst-toggle-btn dst-country-tab-btn nav-link {{ $index === 0 ? 'active' : '' }}"
                             id="country-tab-{{ $country->id }}"
                             data-tab-switch="true"
@@ -105,8 +119,12 @@ Destinations Section
                             data-country-id="{{ $country->id }}"
                             type="button" role="tab"
                             aria-controls="country-pane-{{ $country->id }}"
-                            aria-selected="{{ $index === 0 ? 'true' : 'false' }}">
-                        {{ $country->name }}
+                            aria-selected="{{ $index === 0 ? 'true' : 'false' }}"
+                            aria-label="{{ $country->name }}"
+                            title="{{ $country->name }}">
+                        <i class="{{ $mobileIcon }} dst-toggle-ico" aria-hidden="true"></i>
+                        <span class="dst-toggle-label-full">{{ $country->name }}</span>
+                        <span class="dst-toggle-label-short">{{ $mobileLabel }}</span>
                     </button>
                     @endforeach
                 </div>
