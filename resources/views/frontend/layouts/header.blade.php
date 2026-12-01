@@ -50,7 +50,7 @@
                     @endphp
                     @if(!empty($social_link))
                         @foreach($social_link as $index => $item)
-                            <a href="{{ $item->social_link }}" title="{{ $item->social_name }}"><i
+                            <a href="{{ $item->social_link }}" title="{{ $item->social_name }}" target="_blank" rel="noopener noreferrer"><i
                                     class="{{ $item->social_icon }}"></i></a>
                         @endforeach
                     @endif

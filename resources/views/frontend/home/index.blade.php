@@ -912,6 +912,7 @@ Brand Partners (Continuous Infinite Marquee)
                 <a href="#" class="kz-reviews-social-link"><i class="fab fa-twitter"></i></a>
                 <a href="#" class="kz-reviews-social-link"><i class="fab fa-facebook-f"></i></a>
                 <a href="#" class="kz-reviews-social-link"><i class="fab fa-instagram"></i></a>
+                <a href="https://youtube.com/@lovelinktravels?si=lHoiR_o0VuUZBJTk" target="_blank" rel="noopener noreferrer" class="kz-reviews-social-link" aria-label="YouTube" title="YouTube"><i class="fab fa-youtube"></i></a>
                 <a href="#" class="kz-reviews-social-link"><i class="fab fa-linkedin-in"></i></a>
                 <a href="https://wa.me/917006921780" class="kz-reviews-social-link"><i class="fab fa-whatsapp"></i></a>
             </div>

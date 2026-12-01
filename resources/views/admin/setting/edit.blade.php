@@ -118,6 +118,7 @@
                                                                         <select class="form-select" name="items[0][social_name]"> 
                                                                                 <option value="Facebook"  @if($item->social_name == "Facebook" ) selected @endif >Facebook</option>
                                                                                 <option value="Instagram"  @if($item->social_name  == "Instagram" ) selected @endif >Instagram</option>
+                                                                                <option value="YouTube"  @if($item->social_name  == "YouTube" ) selected @endif >YouTube</option>
                                                                                 <option value="Whatsapp"  @if($item->social_name == "Whatsapp" ) selected @endif >Whatsapp</option>
                                                                                 <option value="Twitter"  @if($item->social_name  == "Twitter" ) selected @endif >Twitter</option>
                                                                                 <option value="LinkedIn"  @if($item->social_name  == "LinkedIn" ) selected @endif >LinkedIn</option>
@@ -148,6 +149,7 @@
                                                                     <select class="form-select" name="items[0][social_name]"> 
                                                                             <option value="Facebook">Facebook</option>
                                                                             <option value="Instagram">Instagram</option>
+                                                                            <option value="YouTube">YouTube</option>
                                                                             <option value="Whatsapp">Whatsapp</option>
                                                                             <option value="Twitter">Twitter</option>
                                                                             <option value="LinkedIn">LinkedIn</option>

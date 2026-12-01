@@ -173,6 +173,7 @@
                         @else
                             <a href="#" class="kz-social-btn" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
                             <a href="#" class="kz-social-btn" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                            <a href="https://youtube.com/@lovelinktravels?si=lHoiR_o0VuUZBJTk" class="kz-social-btn" aria-label="YouTube" title="YouTube" target="_blank" rel="noopener noreferrer"><i class="fab fa-youtube"></i></a>
                             <a href="#" class="kz-social-btn" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
                             <a href="#" class="kz-social-btn" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
                         @endif

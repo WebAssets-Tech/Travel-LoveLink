@@ -21,29 +21,11 @@
 ==============================-->
 <section class="kz-gallery-sec py-5 position-relative overflow-hidden" id="gallery-sec" style="background: #ffffff;">
     <div class="container position-relative" style="z-index: 2;">
-        
-        <!-- Filter Tabs -->
-        @if(isset($titles) && $titles->isNotEmpty())
-        <div class="kz-gallery-filter-wrap mb-4 d-flex justify-content-center">
-            <div class="kz-filter-pill-group">
-                <button data-filter="*" class="kz-gallery-filter-btn active" type="button">
-                    <span>All Photos</span>
-                    <span class="kz-filter-count">{{ $galleries->total() ?? $galleries->count() }}</span>
-                </button>
-                @foreach ($titles as $item)
-                <button data-filter=".cat-{{ Str::slug($item->title) }}" class="kz-gallery-filter-btn" type="button">
-                    <span>{{ $item->title }}</span>
-                    <span class="kz-filter-count">{{ $item->count }}</span>
-                </button>
-                @endforeach 
-            </div>
-        </div>
-        @endif
 
         <!-- Responsive Modern 4-Column Photo Grid -->
         <div class="kz-photo-grid" id="kzPhotoGrid">
             @foreach($galleries as $gallary)
-            <div class="kz-photo-card-wrap cat-{{ Str::slug($gallary->title) }}">
+            <div class="kz-photo-card-wrap">
                 <div class="kz-photo-card">
                     <div class="kz-photo-media">
                         <img src="{{ asset('storage/' . $gallary->file) }}" alt="{{ $gallary->title ?? 'Gallery Photo' }}" loading="lazy">
@@ -51,12 +33,12 @@
                         <a href="{{ asset('storage/' . $gallary->file) }}" class="kz-photo-zoom-btn popup-image" title="{{ $gallary->title ?? 'View Photo' }}">
                             <i class="fa-solid fa-magnifying-glass-plus"></i>
                         </a>
-                        @if(!empty($gallary->title))
-                        <div class="kz-photo-caption">
-                            <span>{{ $gallary->title }}</span>
-                        </div>
-                        @endif
                     </div>
+                    @if(!empty($gallary->title))
+                    <div class="kz-photo-info">
+                        <h5 class="kz-photo-title">{{ $gallary->title }}</h5>
+                    </div>
+                    @endif
                 </div>
             </div>
             @endforeach 
@@ -70,31 +52,5 @@
 
     </div>
 </section>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const filterBtns = document.querySelectorAll('.kz-gallery-filter-btn');
-    const cards = document.querySelectorAll('.kz-photo-card-wrap');
-
-    filterBtns.forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            filterBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-
-            const filter = this.getAttribute('data-filter');
-            cards.forEach(function(card) {
-                if (filter === '*' || card.matches(filter)) {
-                    card.style.display = 'block';
-                    if (typeof gsap !== 'undefined') {
-                        gsap.fromTo(card, { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 0.35, ease: 'power2.out' });
-                    }
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        });
-    });
-});
-</script>
 
 @endsection
