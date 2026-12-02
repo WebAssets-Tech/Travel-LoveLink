@@ -23,11 +23,30 @@
     <div class="container position-relative" style="z-index: 2;">
 
         @php
-            $hasGalleries = isset($galleries) && $galleries->isNotEmpty();
-            $hasCustomYt  = false;
-            foreach ($youtube ?? [] as $checkY) {
-                if (!empty($checkY->url)) { $hasCustomYt = true; break; }
-            }
+            $galleryVideos = ($galleries ?? collect())->map(function ($gallary) {
+                $ytId = \App\Models\YouTubeData::extractVideoId($gallary->file ?? '');
+                if (!$ytId) {
+                    return null;
+                }
+                return [
+                    'title' => $gallary->title ?? 'Video Story',
+                    'embed_url' => 'https://www.youtube.com/embed/' . $ytId . '?rel=0',
+                    'tag' => 'Story',
+                ];
+            })->filter();
+
+            $youtubeVideos = ($youtube ?? collect())->map(function ($yt) {
+                if (empty($yt->embed_url)) {
+                    return null;
+                }
+                return [
+                    'title' => $yt->title ?? 'Guest Review',
+                    'embed_url' => $yt->embed_url,
+                    'tag' => 'Guest Review',
+                ];
+            })->filter();
+
+            $displayVideos = $galleryVideos->concat($youtubeVideos)->values();
 
             // Fallback curated video stories featuring Love Link Tours
             $defaultVideos = [
@@ -49,35 +68,24 @@
             ];
         @endphp
 
-        @if($hasGalleries)
-            <!-- Gallery Model Videos -->
+        @if($displayVideos->isNotEmpty())
+            <!-- Gallery & YouTube Videos -->
             <div class="row g-3">
-                @foreach($galleries as $gallary)
+                @foreach($displayVideos as $vid)
                 <div class="col-lg-4 col-md-6 col-12">
                     <div class="kz-video-bento-card">
                         <div class="kz-video-bento-wrapper">
-                            @php
-                                $ytId = '';
-                                $raw = $gallary->file ?? '';
-                                if (preg_match('/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/', $raw, $matches)) {
-                                    $ytId = $matches[1];
-                                } elseif (strlen($raw) == 11) {
-                                    $ytId = $raw;
-                                }
-                            @endphp
-                            @if($ytId)
-                                <iframe src="https://www.youtube-nocookie.com/embed/{{ $ytId }}?rel=0&modestbranding=1" 
-                                        title="{{ $gallary->title ?? 'Video Story' }}" 
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                                        allowfullscreen
-                                        loading="lazy">
-                                </iframe>
-                            @endif
+                            <iframe src="{{ $vid['embed_url'] }}" 
+                                    title="{{ $vid['title'] }}" 
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                    allowfullscreen
+                                    loading="lazy">
+                            </iframe>
                         </div>
-                        @if(!empty($gallary->title))
+                        @if(!empty($vid['title']))
                         <div class="kz-video-bento-info">
-                            <span class="kz-video-bento-badge"><i class="fa-brands fa-youtube text-danger me-1"></i> Story</span>
-                            <h5 class="kz-video-bento-title">{{ $gallary->title }}</h5>
+                            <span class="kz-video-bento-badge"><i class="fa-brands fa-youtube text-danger me-1"></i> {{ $vid['tag'] }}</span>
+                            <h5 class="kz-video-bento-title">{{ $vid['title'] }}</h5>
                         </div>
                         @endif
                     </div>
@@ -91,7 +99,7 @@
                 <div class="col-lg-4 col-md-6 col-12">
                     <div class="kz-video-bento-card">
                         <div class="kz-video-bento-wrapper">
-                            <iframe src="https://www.youtube-nocookie.com/embed/{{ $vid['id'] }}?rel=0&modestbranding=1" 
+                            <iframe src="https://www.youtube.com/embed/{{ $vid['id'] }}?rel=0" 
                                     title="{{ $vid['title'] }}" 
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                                     allowfullscreen

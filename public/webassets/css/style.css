@@ -28427,9 +28427,18 @@ html.lenis-scrolling .kz-gallery-card {
 .kz-about-body-text {
   font-size: 14px;
   text-align: justify !important;
+  text-justify: inter-word !important;
   line-height: 1.7;
   color: var(--kz-text-muted);
   margin-bottom: 22px;
+}
+
+.kz-about-body-text p,
+.kz-about-body-text div,
+.kz-about-body-text li,
+.kz-about-body-text blockquote {
+  text-align: justify !important;
+  text-justify: inter-word !important;
 }
 
 .kz-about-features-grid {
@@ -36732,6 +36741,16 @@ select.kaw-input {
   font-size: 13.5px;
   color: #475569;
   line-height: 1.65;
+  text-align: justify !important;
+  text-justify: inter-word !important;
+}
+
+.kz-about-page-body p,
+.kz-about-page-body div,
+.kz-about-page-body li,
+.kz-about-page-body blockquote {
+  text-align: justify !important;
+  text-justify: inter-word !important;
 }
 
 .kz-about-mini-pill {
@@ -39764,7 +39783,8 @@ select.kaw-input {
   border-radius: 999px !important;
   font-size: 0.9rem !important;
   font-weight: 600 !important;
-  letter-spacing: 0.2px !important;
+  letter-spacing: 0.4px !important;
+  text-transform: uppercase !important;
   color: #475569 !important;
   transition: color 0.28s ease !important;
   white-space: nowrap !important;

@@ -217,29 +217,23 @@
             <p class="text-muted small mx-auto" style="max-width: 600px;">Authentic video stories and verified guest reviews from travelers who experienced Kashmir with our team.</p>
         </div>
 
-        @if(isset($youtube) && $youtube->isNotEmpty())
+        @php
+            $aboutYoutubeVideos = ($youtube ?? collect())->filter(fn($item) => !empty($item->embed_url))->take(4);
+        @endphp
+        @if($aboutYoutubeVideos->isNotEmpty())
         <!-- YouTube Video Reviews Row (Exact Theme from Homepage) -->
         <div class="row g-3 mb-4">
-            @foreach($youtube->take(4) as $y)
+            @foreach($aboutYoutubeVideos as $y)
             <div class="col-xl-3 col-lg-4 col-md-6 col-12">
                 <div class="kz-video-card">
                     <div class="kz-video-wrapper">
-                        @php
-                            $ytUrl = $y->url ?? '';
-                            $ytId = '';
-                            if (preg_match('/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/', $ytUrl, $matches)) {
-                                $ytId = $matches[1];
-                            }
-                        @endphp
-                        @if($ytId)
-                            <iframe class="kz-video-frame"
-                                    src="https://www.youtube-nocookie.com/embed/{{ $ytId }}?rel=0&modestbranding=1"
-                                    title="{{ $y->title }}"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowfullscreen
-                                    loading="lazy">
-                            </iframe>
-                        @endif
+                        <iframe class="kz-video-frame"
+                                src="{{ $y->embed_url }}"
+                                title="{{ $y->title }}"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen
+                                loading="lazy">
+                        </iframe>
                     </div>
                     <div class="kz-video-caption">
                         <h5 class="kz-video-caption-title">{{ $y->title }}</h5>

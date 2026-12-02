@@ -109,8 +109,8 @@ Destinations Section
                             ? 'fa-solid fa-location-dot'
                             : ($isInternational ? 'fa-solid fa-globe' : 'fa-solid fa-map-location-dot');
                         $mobileLabel = $isDomestic
-                            ? 'Dom'
-                            : ($isInternational ? 'Int' : \Illuminate\Support\Str::limit($country->name, 4, ''));
+                            ? 'DOM'
+                            : ($isInternational ? 'INT' : \Illuminate\Support\Str::upper(\Illuminate\Support\Str::limit($country->name, 4, '')));
                     @endphp
                     <button class="dst-toggle-btn dst-country-tab-btn nav-link {{ $index === 0 ? 'active' : '' }}"
                             id="country-tab-{{ $country->id }}"
@@ -123,7 +123,7 @@ Destinations Section
                             aria-label="{{ $country->name }}"
                             title="{{ $country->name }}">
                         <i class="{{ $mobileIcon }} dst-toggle-ico" aria-hidden="true"></i>
-                        <span class="dst-toggle-label-full">{{ $country->name }}</span>
+                        <span class="dst-toggle-label-full">{{ \Illuminate\Support\Str::upper($country->name) }}</span>
                         <span class="dst-toggle-label-short">{{ $mobileLabel }}</span>
                     </button>
                     @endforeach
@@ -861,23 +861,28 @@ Brand Partners (Continuous Infinite Marquee)
             <h2 class="kz-reviews-heading">Testimonials, Reviews, Experiences & Virtual Tours</h2>
         </div>
         
+        @php
+            $youtubeVideos = ($youtube ?? collect())->filter(fn($item) => !empty($item->embed_url))->values();
+            $chunks = $youtubeVideos->chunk(3);
+        @endphp
+
+        @if($youtubeVideos->isNotEmpty())
         <div class="row justify-content-center">
             <div class="col-lg-10">
                 <div id="reviewsCarousel" class="carousel slide" data-bs-ride="carousel">
                     <div class="carousel-inner">
-                        @php
-                            $chunks = $youtube->chunk(3);
-                        @endphp
-
                         @foreach($chunks as $key => $chunk)
                             <div class="carousel-item {{ $key == 0 ? 'active' : '' }}">
-                                <div class="row g-4">
+                                <div class="row g-4 justify-content-center">
                                     @foreach($chunk as $videoIndex => $y)
                                         <div class="col-12 col-md-4">
                                             <div class="kz-video-card">
                                                 <div class="kz-video-wrapper">
-                                                    <iframe class="kz-video-frame" 
-                                                        src="{{ $y->youtube_link }}" 
+                                                    <iframe class="kz-video-frame"
+                                                        src="{{ $y->embed_url }}"
+                                                        title="{{ $y->title }}"
+                                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                        loading="lazy"
                                                         allowfullscreen>
                                                     </iframe>
                                                     <div class="kz-video-caption">
@@ -891,18 +896,21 @@ Brand Partners (Continuous Infinite Marquee)
                             </div>
                         @endforeach
                     </div>
-                    
+
+                    @if($chunks->count() > 1)
                     <button class="carousel-control-prev kz-reviews-arrow kz-reviews-prev" type="button" data-bs-target="#reviewsCarousel" data-bs-slide="prev">
                         <span class="carousel-control-prev-icon" aria-hidden="true"></span>
                         <span class="visually-hidden">Previous</span>
                     </button>
                     <button class="carousel-control-next kz-reviews-arrow kz-reviews-next" type="button" data-bs-target="#reviewsCarousel" data-bs-slide="next">
-                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
                         <span class="visually-hidden">Next</span>
                     </button>
+                    @endif
                 </div>
             </div>
         </div>
+        @endif
 
         <div class="kz-reviews-social-bar">
             <div class="kz-reviews-social-badge">
