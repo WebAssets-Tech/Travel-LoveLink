@@ -48,9 +48,8 @@
         <div class="w-100">
             <div class="d-flex flex-column h-100">
                 <div class="mb-4 mb-md-5 text-center">
-                    <a href="{{ url('/') }}" class="d-block card-logo">
-                        <img src="{{ asset('assets/images/logo-dark.png') }}" alt="" height="22" class="card-logo-dark">
-                        <img src="{{ asset('assets/images/logo-light.png') }}" alt="" height="22" class="card-logo-light">
+                    <a href="{{ url('/') }}" class="d-block auth-logo">
+                        <img src="{{ asset('assets/images/logo-dark.png') }}" alt="WebAssets" height="22" class="auth-logo-dark mx-auto">
                     </a>
                 </div>
 

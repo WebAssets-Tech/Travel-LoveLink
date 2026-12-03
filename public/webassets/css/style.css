@@ -45981,7 +45981,7 @@ form.woocommerce-ordering {
     right: 24px !important;
   }
 
-  /* Align Destinations search bar flush-left and country toggle flush-right with the card grid */
+  /* Align country toggle flush-left and Destinations search bar flush-right with the card grid */
   .dst-section .row.align-items-center.mb-3 {
     margin-left: 0 !important;
     margin-right: 0 !important;
@@ -45989,16 +45989,16 @@ form.woocommerce-ordering {
     padding-right: 4px !important;
   }
 
-  .dst-section .row.align-items-center.mb-3 > .col-lg-8 {
+  .dst-section .row.align-items-center.mb-3 > .col-lg-4 {
     padding-left: 0 !important;
   }
 
-  .dst-section .row.align-items-center.mb-3 > .col-lg-4 {
+  .dst-section .row.align-items-center.mb-3 > .col-lg-8 {
     padding-right: 0 !important;
   }
 
   .dst-section .kt-search-bar {
-    margin: 0 !important;
+    margin: 0 0 0 auto !important;
     max-width: 540px !important;
   }
 }

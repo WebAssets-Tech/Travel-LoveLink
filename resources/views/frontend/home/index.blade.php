@@ -85,19 +85,7 @@ Destinations Section
     <div class="container dst-inner">
 
         <div class="row align-items-center mb-3">
-            <div class="col-lg-8">
-                <form class="search-form m-0" method="GET" action="{{ route('home.tour') }}">
-                    <div class="kt-search-bar">
-                        <i class="fa fa-search kt-s-icon"></i>
-                        <input type="text" name="search" placeholder="Enter Your Dream Destination!">
-                        <button type="submit" class="kt-s-btn" aria-label="Search">
-                            <span class="kt-s-btn-text">Search</span>
-                            <i class="fa-solid fa-magnifying-glass kt-s-btn-ico" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </form>
-            </div>
-            <div class="col-lg-4 d-flex justify-content-lg-end justify-content-center mt-2 mt-lg-0">
+            <div class="col-lg-4 d-flex justify-content-lg-start justify-content-start mb-0">
                 <div class="dst-toggle-group nav" id="countryTab" role="tablist">
                     <span class="dst-toggle-glider" aria-hidden="true"></span>
                     @foreach($countries as $index => $country)
@@ -128,6 +116,18 @@ Destinations Section
                     </button>
                     @endforeach
                 </div>
+            </div>
+            <div class="col-lg-8">
+                <form class="search-form m-0" method="GET" action="{{ route('home.tour') }}">
+                    <div class="kt-search-bar">
+                        <i class="fa fa-search kt-s-icon"></i>
+                        <input type="text" name="search" placeholder="Enter Your Dream Destination!">
+                        <button type="submit" class="kt-s-btn" aria-label="Search">
+                            <span class="kt-s-btn-text">Search</span>
+                            <i class="fa-solid fa-magnifying-glass kt-s-btn-ico" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
 
