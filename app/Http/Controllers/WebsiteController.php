@@ -339,9 +339,7 @@ class WebsiteController extends Controller
             $state = \App\Models\State::where('slug', $stateParam)
                 ->orWhere('id', $stateParam)
                 ->first();
-            // When default sorting (menu_order or empty): show ONLY this state (e.g. Kashmir)
-            // When sorting by price/date/rating: checks across packages
-            if ($state && ($orderby === 'menu_order' || empty($orderby))) {
+            if ($state) {
                 $query->where('state_id', $state->id);
             }
         }
@@ -378,8 +376,9 @@ class WebsiteController extends Controller
                 break;
         }
 
-        // Preserve all query parameters across pagination pages
-        $tours = $query->paginate(9)->appends($request->query());
+        // Display all assigned packages when viewing a state; otherwise paginate 9 per page
+        $perPage = $state ? max(1, (clone $query)->count()) : 9;
+        $tours = $query->paginate($perPage)->appends($request->query());
 
         $locations = $this->getActiveLocations();
         $categoryTour = $this->getActiveCategoryTour();
