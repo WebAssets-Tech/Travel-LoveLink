@@ -87,11 +87,7 @@ class WebsiteController extends Controller
             $partners = Partner::latest()->limit(8)->get();
             $services = Service::latest()->limit(5)->get();
             $testimonials = Testimonial::latest()->limit(5)->get();
-            $tours = Tour::where(function ($query) {
-                $query->where('domestic_trip', '<>', 'yes')
-                    ->orWhereNull('domestic_trip')
-                    ->where('type', '1');
-            })
+            $tours = Tour::NonVenue()
                 ->latest()
                 ->take(8)
                 ->get();
@@ -376,8 +372,8 @@ class WebsiteController extends Controller
                 break;
         }
 
-        // Display all assigned packages when viewing a state; otherwise paginate 9 per page
-        $perPage = $state ? max(1, (clone $query)->count()) : 9;
+        // Display all assigned packages when viewing a state; otherwise paginate 12 per page
+        $perPage = $state ? max(1, (clone $query)->count()) : 12;
         $tours = $query->paginate($perPage)->appends($request->query());
 
         $locations = $this->getActiveLocations();
@@ -605,7 +601,45 @@ class WebsiteController extends Controller
     {
         $locations = Destination::where('status', 1)->select('location', DB::raw('COUNT(*) as count'))->groupBy('location')->get();
         $category = TourCategory::where('slug', $slug)->firstOrFail();
-        $tours = $category->tours()->orderByRaw('CASE WHEN duration IS NULL OR duration = 0 THEN 1 ELSE 0 END, duration ASC, id ASC')->paginate(9)->appends(request()->query());
+
+        $matchingState = State::where('slug', $slug)
+            ->orWhereRaw('LOWER(name) = ?', [strtolower($category->name)])
+            ->first();
+
+        $query = Tour::NonVenue()->where(function ($q) use ($category, $matchingState) {
+            $q->whereHas('categories', function ($cq) use ($category) {
+                $cq->where('tour_category.id', $category->id);
+            });
+            if ($matchingState) {
+                $q->orWhere('state_id', $matchingState->id);
+            }
+        });
+
+        $orderby = request()->input('orderby', 'menu_order');
+        switch ($orderby) {
+            case 'price':
+                $query->orderBy('price', 'asc');
+                break;
+            case 'price-desc':
+                $query->orderBy('price', 'desc');
+                break;
+            case 'date':
+                $query->orderBy('created_at', 'desc');
+                break;
+            case 'rating':
+                $query->orderBy('rating', 'desc');
+                break;
+            case 'popularity':
+                $query->orderBy('views', 'desc');
+                break;
+            case 'menu_order':
+            default:
+                $query->orderByRaw('CASE WHEN duration IS NULL OR duration = 0 THEN 1 ELSE 0 END, duration ASC, id ASC');
+                break;
+        }
+
+        $perPage = max(1, (clone $query)->count());
+        $tours = $query->paginate($perPage)->appends(request()->query());
 
         return view('frontend.tour.category', compact('tours', 'category', 'locations'));
     }
@@ -629,7 +663,7 @@ class WebsiteController extends Controller
             $type = "International";
         }
         $locations = Destination::where('status', 1)->select('location', DB::raw('COUNT(*) as count'))->groupBy('location')->get();
-        $states = State::where('country_id', $ss)->paginate(6);
+        $states = State::where('country_id', $ss)->where('status', 1)->orderBy('order', 'asc')->paginate(100);
 
         return view('frontend.tour.typecategory', compact('type', 'states', 'locations'));
     }

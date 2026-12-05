@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TravelBestie;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 
@@ -61,6 +62,7 @@ class TravelBestieController extends Controller
         }
 
         TravelBestie::create($validated);
+        Cache::forget('homepage_curated_data');
 
         return redirect()->route('travel-bestie.index')
                         ->with('success', 'New TravelBestie  has been added successfully.');
@@ -77,25 +79,26 @@ class TravelBestieController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, TravelBestie $TravelBestie): RedirectResponse
+    public function update(Request $request, TravelBestie $travelBestie): RedirectResponse
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'status' => 'required|boolean',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp,svg|max:2048',
         ]);
 
         if ($request->hasFile('image')) {
-            if ($TravelBestie->image && Storage::exists($TravelBestie->image)) {
-                Storage::delete($TravelBestie->image);
+            if (!empty($travelBestie->image) && Storage::disk('public')->exists($travelBestie->image)) {
+                Storage::disk('public')->delete($travelBestie->image);
             }
 
-            $path = $request->file('image')->store('slider_icons', 'public');
+            $path = $request->file('image')->store('treavel-bestie', 'public');
             $validated['image'] = $path;
         }
 
-        $TravelBestie->update($validated);
+        $travelBestie->update($validated);
+        Cache::forget('homepage_curated_data');
 
         return redirect()->route('travel-bestie.index')
             ->with('success', 'TravelBestie updated successfully.');
@@ -104,14 +107,14 @@ class TravelBestieController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(TravelBestie $TravelBestie): RedirectResponse
+    public function destroy(TravelBestie $travelBestie): RedirectResponse
     {
+        if (!empty($travelBestie->image) && Storage::disk('public')->exists($travelBestie->image)) {
+            Storage::disk('public')->delete($travelBestie->image);
+        }
 
-            if (!empty($TravelBestie->image)) {
-                \Storage::disk('public')->delete($TravelBestie->image);
-            }
-    
-        $TravelBestie->delete();
+        $travelBestie->delete();
+        Cache::forget('homepage_curated_data');
 
         return redirect()->route('travel-bestie.index')
             ->withSuccess('TravelBestie  is deleted successfully.');

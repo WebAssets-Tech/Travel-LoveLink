@@ -7,6 +7,7 @@ use App\Http\Requests\StoreHouseboatRequest;
 use App\Http\Requests\UpdateHouseboatRequest;
 use App\Models\Houseboat;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -54,6 +55,7 @@ class HouseboatController extends Controller
 
         unset($data['additional_images']);
         Houseboat::create($data);
+        Cache::forget('homepage_curated_data');
 
         return redirect()->route('houseboat.index')
             ->withSuccess('New houseboat added successfully.');
@@ -101,6 +103,7 @@ class HouseboatController extends Controller
         unset($data['additional_images'], $data['delete_images']);
 
         $houseboat->update($data);
+        Cache::forget('homepage_curated_data');
 
         return redirect()->back()->withSuccess('Houseboat updated successfully.');
     }
@@ -127,6 +130,7 @@ class HouseboatController extends Controller
         }
 
         $houseboat->delete();
+        Cache::forget('homepage_curated_data');
 
         return redirect()->route('houseboat.index')
             ->withSuccess('Houseboat deleted successfully.');

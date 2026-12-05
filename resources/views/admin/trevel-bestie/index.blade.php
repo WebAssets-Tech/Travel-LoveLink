@@ -71,12 +71,12 @@
                                             </td>
                                             <td>
                                                 <div class="d-flex gap-1">
-                                                    @can('edit-slider-icon')
+                                                    @canany(['edit-travel-bestie', 'edit-slider-icon', 'edit-blog'])
                                                         <a href="{{ route('travel-bestie.edit', $trevel->id) }}" class="btn btn-primary btn-sm">
                                                             <i class="bi bi-pencil-square"></i> Edit
                                                         </a>
-                                                    @endcan
-                                                    @can('delete-slider-icon')
+                                                    @endcanany
+                                                    @canany(['delete-travel-bestie', 'delete-slider-icon', 'delete-blog'])
                                                         <form action="{{ route('travel-bestie.destroy', $trevel->id) }}" method="POST" onsubmit="return confirm('Do you want to delete this?');">
                                                             @csrf
                                                             @method('DELETE')
@@ -84,7 +84,7 @@
                                                                 <i class="bi bi-trash"></i> Delete
                                                             </button>
                                                         </form>
-                                                    @endcan
+                                                    @endcanany
                                                 </div>
                                             </td>
                                         </tr>

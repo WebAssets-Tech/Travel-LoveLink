@@ -123,9 +123,13 @@ class Tour extends Model
     {
         static::saved(function () {
             \Illuminate\Support\Facades\Cache::forget('homepage_curated_data');
+            \Illuminate\Support\Facades\Cache::forget('active_tour_categories_count');
+            \Illuminate\Support\Facades\Cache::forget('active_destination_locations');
         });
         static::deleted(function () {
             \Illuminate\Support\Facades\Cache::forget('homepage_curated_data');
+            \Illuminate\Support\Facades\Cache::forget('active_tour_categories_count');
+            \Illuminate\Support\Facades\Cache::forget('active_destination_locations');
         });
     }
 }
