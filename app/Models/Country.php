@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ClearsHomepageCache;
 use Illuminate\Database\Eloquent\Model;
 
 class Country extends Model
 {
+    use ClearsHomepageCache;
     protected $fillable = [
         'name',
         'code',

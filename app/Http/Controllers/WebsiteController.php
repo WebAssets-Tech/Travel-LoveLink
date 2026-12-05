@@ -77,14 +77,14 @@ class WebsiteController extends Controller
                         $q->where('contact_us', '<>', 'yes')
                             ->orWhereNull('contact_us');
                     });
-            })->get();
+            })->latest()->get();
 
             $blogs = Blog::latest()->limit(8)->get();
             $activities = Activity::latest()->limit(5)->get();
-            $destinations = Destination::withCount('tours')->latest()->take(5)->get();
+            $destinations = Destination::withCount('tours')->latest()->get();
             $destinations_all = $destinations;
-            $galleries = Gallery::orderBy('order', 'asc')->images()->limit(7)->get();
-            $partners = Partner::latest()->limit(8)->get();
+            $galleries = Gallery::orderByRaw('CASE WHEN `order` IS NULL THEN 1 ELSE 0 END, `order` ASC, id DESC')->images()->get();
+            $partners = Partner::latest()->get();
             $services = Service::latest()->limit(5)->get();
             $testimonials = Testimonial::latest()->limit(5)->get();
             $tours = Tour::NonVenue()
@@ -92,16 +92,16 @@ class WebsiteController extends Controller
                 ->take(8)
                 ->get();
 
-            $faqs = Faq::latest()->limit(6)->get();
-            $categories = TourCategory::latest()->limit(25)->get();
+            $faqs = Faq::latest()->limit(10)->get();
+            $categories = TourCategory::latest()->get();
             $guides = TouristGuide::latest()->limit(5)->get();
             $sliderDomestic = Slider::where('domestic_trip', 'yes')->latest()->take(1)->first();
             $sliderSpiti = Slider::where('spiti_is_colder', 'yes')->latest()->take(1)->first();
-            $youtube = YouTubeData::where('status', 1)->get();
+            $youtube = YouTubeData::where('status', 1)->latest()->get();
             $slidericon = SliderIcon::where('status', 1)->get();
-            $travelBestie = TravelBestie::where('status', 1)->latest()->take(6)->get();
-            $hotels = Hotel::where('status', 1)->latest()->take(12)->get();
-            $houseboats = Houseboat::where('status', 1)->latest()->take(12)->get();
+            $travelBestie = TravelBestie::where('status', 1)->latest()->get();
+            $hotels = Hotel::where('status', 1)->latest()->get();
+            $houseboats = Houseboat::where('status', 1)->latest()->get();
             $cabs = Cab::where('status', 1)
                 ->orderByRaw('CASE WHEN `order` IS NULL THEN 1 ELSE 0 END, `order` ASC, id DESC')
                 ->get();

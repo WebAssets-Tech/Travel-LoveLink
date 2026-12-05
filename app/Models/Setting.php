@@ -67,9 +67,13 @@ class Setting extends Model
     {
         static::saved(function () {
             \Illuminate\Support\Facades\Cache::forget('global_layout_shared_data');
+            \Illuminate\Support\Facades\Cache::forget('global_setting_seo');
+            \Illuminate\Support\Facades\Cache::forget('homepage_curated_data');
         });
         static::deleted(function () {
             \Illuminate\Support\Facades\Cache::forget('global_layout_shared_data');
+            \Illuminate\Support\Facades\Cache::forget('global_setting_seo');
+            \Illuminate\Support\Facades\Cache::forget('homepage_curated_data');
         });
     }
 }

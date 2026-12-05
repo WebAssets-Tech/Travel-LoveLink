@@ -29262,6 +29262,85 @@ html.lenis-scrolling .kz-gallery-card {
   text-overflow: ellipsis;
 }
 
+.kz-reviews-slider-wrap {
+  position: relative !important;
+  padding: 4px 0 10px !important;
+}
+
+#kzReviewsSwiper {
+  overflow: hidden !important;
+  padding: 8px 4px 18px !important;
+}
+
+.kz-reviews-nav-btn {
+  position: absolute !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 10 !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 1px solid var(--kz-border) !important;
+  color: var(--kz-blue) !important;
+  box-shadow: 0 4px 14px rgba(11, 61, 145, 0.14) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.25s ease !important;
+}
+
+.kz-reviews-nav-btn i {
+  font-size: 14px !important;
+  transition: transform 0.2s ease !important;
+}
+
+.kz-reviews-nav-btn:hover {
+  background: var(--kz-blue) !important;
+  color: #ffffff !important;
+  border-color: var(--kz-blue) !important;
+  transform: translateY(-50%) scale(1.08) !important;
+  box-shadow: 0 6px 18px rgba(11, 61, 145, 0.25) !important;
+}
+
+.kz-reviews-prev {
+  left: -18px !important;
+}
+
+.kz-reviews-next {
+  right: -18px !important;
+}
+
+.kz-reviews-nav-btn.swiper-button-disabled,
+.kz-reviews-nav-btn:disabled {
+  opacity: 0.3 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 991px) {
+  .kz-reviews-prev {
+    left: 4px !important;
+  }
+
+  .kz-reviews-next {
+    right: 4px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .kz-reviews-nav-btn {
+    width: 34px !important;
+    height: 34px !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+  }
+
+  .kz-reviews-nav-btn i {
+    font-size: 12px !important;
+  }
+}
+
 .kz-reviews-arrow {
   width: 44px;
   height: 44px;
@@ -29273,11 +29352,11 @@ html.lenis-scrolling .kz-gallery-card {
   transition: all 0.25s ease;
 }
 
-.kz-reviews-prev {
+.kz-reviews-arrow.kz-reviews-prev {
   left: -22px;
 }
 
-.kz-reviews-next {
+.kz-reviews-arrow.kz-reviews-next {
   right: -22px;
 }
 

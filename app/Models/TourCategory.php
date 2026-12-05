@@ -1,13 +1,19 @@
 <?php
 
 namespace App\Models;
+use App\Models\Concerns\ClearsHomepageCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class TourCategory  extends Model {
 
-    use HasFactory;
+    use HasFactory, ClearsHomepageCache;
+
+    protected static array $cacheKeysToForget = [
+        'homepage_curated_data',
+        'active_tour_categories_count',
+    ];
     protected $table = 'tour_category';
     protected $fillable = [
         'name', 'slug', 'description', 'image', 'page_bg_image','banner_image','banner_footer_image','gallery',

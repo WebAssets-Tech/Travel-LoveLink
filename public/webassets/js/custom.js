@@ -874,6 +874,36 @@ document.querySelectorAll('[data-offices-toggle]').forEach(function (toggle) {
             }, commonSwiperOptions));
             bindThreeDotPagination(gallerySwiper, '.kz-gallery-pagination');
         }
+
+        // F. Video Testimonials Swiper (Scrollable on Mobile & Desktop)
+        var reviewsEl = document.querySelector('#kzReviewsSwiper');
+        if (reviewsEl && !reviewsEl.swiper) {
+            var reviewsSwiper = new Swiper('#kzReviewsSwiper', Object.assign({
+                slidesPerView: 1.15,
+                spaceBetween: 14,
+                loop: false,
+                grabCursor: true,
+                speed: 850,
+                watchSlidesProgress: true,
+                watchOverflow: true,
+                centerInsufficientSlides: true,
+                resistance: true,
+                resistanceRatio: 0.85,
+                observer: true,
+                observeParents: true,
+                resizeObserver: true,
+                navigation: {
+                    nextEl: '#kzReviewsNext',
+                    prevEl: '#kzReviewsPrev'
+                },
+                breakpoints: {
+                    0: { slidesPerView: 1.15, spaceBetween: 14 },
+                    576: { slidesPerView: 2, spaceBetween: 18 },
+                    992: { slidesPerView: 3, spaceBetween: 22 }
+                }
+            }, commonSwiperOptions));
+            bindThreeDotPagination(reviewsSwiper, '.kz-reviews-pagination');
+        }
     }
 
     if (document.readyState === 'loading') {

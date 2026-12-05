@@ -863,52 +863,43 @@ Brand Partners (Continuous Infinite Marquee)
         
         @php
             $youtubeVideos = ($youtube ?? collect())->filter(fn($item) => !empty($item->embed_url))->values();
-            $chunks = $youtubeVideos->chunk(3);
         @endphp
 
         @if($youtubeVideos->isNotEmpty())
-        <div class="row justify-content-center">
-            <div class="col-lg-10">
-                <div id="reviewsCarousel" class="carousel slide" data-bs-ride="carousel">
-                    <div class="carousel-inner">
-                        @foreach($chunks as $key => $chunk)
-                            <div class="carousel-item {{ $key == 0 ? 'active' : '' }}">
-                                <div class="row g-4 justify-content-center">
-                                    @foreach($chunk as $videoIndex => $y)
-                                        <div class="col-12 col-md-4">
-                                            <div class="kz-video-card">
-                                                <div class="kz-video-wrapper">
-                                                    <iframe class="kz-video-frame"
-                                                        src="{{ $y->embed_url }}"
-                                                        title="{{ $y->title }}"
-                                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                                        loading="lazy"
-                                                        allowfullscreen>
-                                                    </iframe>
-                                                    <div class="kz-video-caption">
-                                                        <h5 class="kz-video-caption-title">{{ $y->title }}</h5>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
+        <div class="kz-reviews-slider-wrap position-relative">
+            <div class="swiper" id="kzReviewsSwiper">
+                <div class="swiper-wrapper">
+                    @foreach($youtubeVideos as $y)
+                        <div class="swiper-slide">
+                            <div class="kz-video-card">
+                                <div class="kz-video-wrapper">
+                                    <iframe class="kz-video-frame"
+                                        src="{{ $y->embed_url }}"
+                                        title="{{ $y->title }}"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                        loading="lazy"
+                                        allowfullscreen>
+                                    </iframe>
+                                    <div class="kz-video-caption">
+                                        <h5 class="kz-video-caption-title">{{ $y->title }}</h5>
+                                    </div>
                                 </div>
                             </div>
-                        @endforeach
-                    </div>
-
-                    @if($chunks->count() > 1)
-                    <button class="carousel-control-prev kz-reviews-arrow kz-reviews-prev" type="button" data-bs-target="#reviewsCarousel" data-bs-slide="prev">
-                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Previous</span>
-                    </button>
-                    <button class="carousel-control-next kz-reviews-arrow kz-reviews-next" type="button" data-bs-target="#reviewsCarousel" data-bs-slide="next">
-                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Next</span>
-                    </button>
-                    @endif
+                        </div>
+                    @endforeach
                 </div>
             </div>
+
+            @if($youtubeVideos->count() > 1)
+            <button class="kz-reviews-nav-btn kz-reviews-prev" id="kzReviewsPrev" type="button" aria-label="Previous Video">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="kz-reviews-nav-btn kz-reviews-next" id="kzReviewsNext" type="button" aria-label="Next Video">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+
+            <div class="kz-swiper-dots kz-reviews-pagination"></div>
+            @endif
         </div>
         @endif
 

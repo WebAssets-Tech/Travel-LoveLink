@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ClearsHomepageCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class Destination extends Model
 {
-    use HasFactory;
+    use HasFactory, ClearsHomepageCache;
+
+    protected static array $cacheKeysToForget = [
+        'homepage_curated_data',
+        'active_destination_locations',
+    ];
 
     protected $fillable = [
         'name', 'slug', 'short_description','description', 'image', 'page_bg_image', 'banner_image','banner_footer_image',

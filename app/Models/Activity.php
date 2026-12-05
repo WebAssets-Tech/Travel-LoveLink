@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ClearsHomepageCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class Activity extends Model
 {
-    use HasFactory;
+    use HasFactory, ClearsHomepageCache;
 
     protected $fillable = [
         'title',
@@ -73,7 +74,7 @@ class Activity extends Model
         parent::boot();
 
         static::creating(function ($activity) {
-            $activity->slug = self::generateUniqueSlug($activity->name);
+            $activity->slug = self::generateUniqueSlug($activity->title);
         });
 
         static::updating(function ($activity) {
