@@ -1,5 +1,5 @@
 @extends('frontend.layouts.app')
-@section('page_title', 'Destinations')
+@section('page_title', 'Services')
 @section('page_meta')  
 {!! generateMetaTagsSimple('Services',$setting) !!} 
 @endsection 

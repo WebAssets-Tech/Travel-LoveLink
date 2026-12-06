@@ -19,6 +19,11 @@ use App\Models\Activity;
 use App\Models\Service;
 use App\Models\Page;
 use App\Models\DestinationWedding;
+use App\Models\TourCategory;
+use App\Models\DestinationCategory;
+use App\Models\TouristGuide;
+use App\Models\State;
+use App\Models\Testimonial;
 
 /**
  * Native Plugin-Free SEO & Full JSON-LD Structured Data Engine for Laravel
@@ -122,8 +127,15 @@ class SeoEngine
             elseif ($rawContext instanceof Service) $vars['service'] = $rawContext;
             elseif ($rawContext instanceof Page) $vars['page'] = $rawContext;
             elseif ($rawContext instanceof DestinationWedding) $vars['destinationwedding'] = $rawContext;
+            elseif ($rawContext instanceof TourCategory) $vars['tourcategory'] = $rawContext;
+            elseif ($rawContext instanceof DestinationCategory) $vars['destinationcategory'] = $rawContext;
+            elseif ($rawContext instanceof TouristGuide) $vars['touristguide'] = $rawContext;
             else $vars['entity'] = $rawContext;
         }
+
+        $routeName = Route::currentRouteName();
+        $customTitle = is_string($vars['title'] ?? null) ? trim($vars['title']) : null;
+        $customTitleLower = strtolower((string)$customTitle);
 
         // Entity Detection Cascade
         if (isset($vars['tour']) && $vars['tour'] instanceof Tour) {
@@ -166,8 +178,53 @@ class SeoEngine
             $context->pageType = 'destinationwedding';
             $context->entity = $vars['destinationwedding'];
             self::populateFromWedding($context, $vars['destinationwedding'], $brandName);
-        } elseif (isset($vars['tours']) && (isset($vars['state']) || isset($vars['categoryTour']) || isset($vars['category']))) {
+        } elseif (isset($vars['tourcategory']) && $vars['tourcategory'] instanceof TourCategory) {
             $context->pageType = 'tour_archive';
+            $context->entity = $vars['tourcategory'];
+            self::populateFromTourCategory($context, $vars['tourcategory'], $brandName);
+        } elseif (isset($vars['destinationcategory']) && $vars['destinationcategory'] instanceof DestinationCategory) {
+            $context->pageType = 'destination_archive';
+            $context->entity = $vars['destinationcategory'];
+            self::populateFromDestinationCategory($context, $vars['destinationcategory'], $brandName);
+        } elseif (isset($vars['touristguide']) && $vars['touristguide'] instanceof TouristGuide) {
+            $context->pageType = 'general';
+            $context->entity = $vars['touristguide'];
+            self::populateFromTouristGuide($context, $vars['touristguide'], $brandName);
+        } elseif ($routeName === 'home' || $routeName === 'home.index' || $customTitleLower === 'home' || Request::path() === '/' || Request::path() === '') {
+            $context->pageType = 'home';
+            self::populateFromHome($context, $setting, $brandName);
+        } elseif ($routeName === 'aboutus.index' || $customTitleLower === 'about us') {
+            $context->pageType = 'about';
+            self::populateFromAbout($context, $setting, $brandName);
+        } elseif ($routeName === 'home.contact' || $customTitleLower === 'contact us') {
+            $context->pageType = 'contact';
+            self::populateFromContact($context, $setting, $brandName);
+        } elseif ($routeName === 'home.photogallery' || $routeName === 'home.videogallery' || in_array($customTitleLower, ['photo gallery', 'video gallery'], true)) {
+            $context->pageType = 'gallery';
+            self::populateFromGallery($context, $routeName === 'home.videogallery' || $customTitleLower === 'video gallery', $setting);
+        } elseif ($routeName === 'destinations.index' || $customTitleLower === 'destinations') {
+            $context->pageType = 'destination_archive';
+            self::populateFromDestinationArchive($context, $vars, $brandName);
+        } elseif ($routeName === 'home.cabs' || $customTitleLower === 'cabs') {
+            $context->pageType = 'cab_archive';
+            self::populateFromCabArchive($context, $vars, $brandName);
+        } elseif ($routeName === 'home.hotels' || $customTitleLower === 'hotels') {
+            $context->pageType = 'hotel_archive';
+            self::populateFromHotelArchive($context, $vars, $brandName);
+        } elseif ($routeName === 'home.houseboats' || $customTitleLower === 'houseboats') {
+            $context->pageType = 'hotel_archive';
+            self::populateFromHouseboatArchive($context, $setting);
+        } elseif ($routeName === 'home.blogs' || $customTitleLower === 'blogs') {
+            $context->pageType = 'blog_archive';
+            self::populateFromBlogArchive($context, $vars, $brandName);
+        } elseif (in_array($routeName, ['home.tour', 'home.tour.state', 'CategoryByType'], true) || (isset($vars['tours']) && (isset($vars['state']) || isset($vars['categoryTour']) || isset($vars['category'])))) {
+            $context->pageType = 'tour_archive';
+            if ($routeName === 'home.tour.state' && empty($vars['state'])) {
+                $slug = Request::route('stateSlug');
+                if ($slug) {
+                    $vars['state'] = State::where('slug', $slug)->first();
+                }
+            }
             self::populateFromTourArchive($context, $vars, $brandName);
         } elseif (isset($vars['hotels'])) {
             $context->pageType = 'hotel_archive';
@@ -181,19 +238,20 @@ class SeoEngine
         } elseif (isset($vars['blogs'])) {
             $context->pageType = 'blog_archive';
             self::populateFromBlogArchive($context, $vars, $brandName);
-        } elseif (Route::currentRouteName() === 'home' || Request::path() === '/' || Request::path() === '') {
-            $context->pageType = 'home';
-            self::populateFromHome($context, $setting, $brandName);
         } else {
             // General fallback
             $context->pageType = 'general';
-            $customTitle = $vars['title'] ?? null;
             self::populateGeneral($context, $customTitle, $setting, $brandName);
         }
 
-        // Canonical normalization (strip tracking query params, ensure HTTPS if applicable)
+        // Canonical normalization (strip tracking query params, normalize trailing slashes)
         $currentUrl = url()->current();
-        $context->canonical = $context->canonical ?: strtok($currentUrl, '?');
+        $resolvedCanonical = $context->canonical ?: strtok($currentUrl, '?');
+        $baseRoot = rtrim(url('/'), '/');
+        if ($resolvedCanonical !== $baseRoot && $resolvedCanonical !== $baseRoot . '/') {
+            $resolvedCanonical = rtrim($resolvedCanonical, '/');
+        }
+        $context->canonical = $resolvedCanonical;
 
         // Robots directive: auto-noindex internal search or orderby filter pages to avoid duplicate crawl
         if (Request::has('orderby') || Request::has('search') || (Request::has('page') && (int)Request::get('page') > 1)) {
@@ -242,14 +300,15 @@ class SeoEngine
 
     protected static function populateFromHotel(SeoContext $ctx, Hotel $hotel, string $brand): void
     {
+        $hotelName = $hotel->name ?: ($hotel->title ?: 'Hotel');
         $loc = !empty($hotel->location) ? " in {$hotel->location}" : " in Kashmir";
-        $ctx->title = !empty($hotel->meta_title) ? $hotel->meta_title : "{$hotel->title}{$loc} | Verified Stay | {$brand}";
+        $ctx->title = !empty($hotel->meta_title) ? $hotel->meta_title : "{$hotelName}{$loc} | Verified Stay | {$brand}";
         $ctx->description = !empty($hotel->meta_description)
             ? $hotel->meta_description
-            : Str::limit(strip_tags($hotel->description ?? "Book {$hotel->title}{$loc} with best price guarantee & local support through {$brand}."), 155);
+            : Str::limit(strip_tags($hotel->description ?? "Book {$hotelName}{$loc} with best price guarantee & local support through {$brand}."), 155);
         $ctx->keywords = !empty($hotel->meta_keywords)
             ? $hotel->meta_keywords
-            : "{$hotel->title}, hotels in {$hotel->location}, luxury resorts Kashmir, stay in Srinagar, {$brand}";
+            : "{$hotelName}, hotels in {$hotel->location}, luxury resorts Kashmir, stay in Srinagar, {$brand}";
         $ctx->ogType = 'product';
         $ctx->ogImage = self::resolveImageUrl($hotel->image ?? $hotel->banner_image);
         $ctx->canonical = url('/hotel/' . $hotel->slug);
@@ -257,7 +316,7 @@ class SeoEngine
         $ctx->breadcrumbs = [
             ['name' => 'Home', 'url' => url('/')],
             ['name' => 'Hotels & Resorts', 'url' => url('/hotels')],
-            ['name' => $hotel->title, 'url' => $ctx->canonical],
+            ['name' => $hotelName, 'url' => $ctx->canonical],
         ];
     }
 
@@ -285,13 +344,14 @@ class SeoEngine
 
     protected static function populateFromCab(SeoContext $ctx, Cab $cab, string $brand): void
     {
-        $ctx->title = !empty($cab->meta_title) ? $cab->meta_title : "{$cab->title} Taxi & Cab Rental with Driver in Kashmir | {$brand}";
+        $cabName = $cab->name ?: ($cab->title ?: 'Private Cab');
+        $ctx->title = !empty($cab->meta_title) ? $cab->meta_title : "{$cabName} Taxi & Cab Rental with Driver in Kashmir | {$brand}";
         $ctx->description = !empty($cab->meta_description)
             ? $cab->meta_description
-            : Str::limit(strip_tags($cab->description ?? "Hire {$cab->title} with private verified driver in Srinagar, Gulmarg, Pahalgam & Sonamarg. 24/7 on-call travel support with {$brand}."), 155);
+            : Str::limit(strip_tags($cab->description ?? "Hire {$cabName} with private verified driver in Srinagar, Gulmarg, Pahalgam & Sonamarg. Local travel support with {$brand}."), 155);
         $ctx->keywords = !empty($cab->meta_keywords)
             ? $cab->meta_keywords
-            : "{$cab->title}, cab rental Srinagar, Kashmir taxi service, car with driver Kashmir, {$brand}";
+            : "{$cabName}, cab rental Srinagar, Kashmir taxi service, car with driver Kashmir, {$brand}";
         $ctx->ogType = 'product';
         $ctx->ogImage = self::resolveImageUrl($cab->image ?? $cab->banner_image);
         $ctx->canonical = url('/cab/' . $cab->slug);
@@ -299,7 +359,7 @@ class SeoEngine
         $ctx->breadcrumbs = [
             ['name' => 'Home', 'url' => url('/')],
             ['name' => 'Cab Rentals', 'url' => url('/cabs')],
-            ['name' => $cab->title, 'url' => $ctx->canonical],
+            ['name' => $cabName, 'url' => $ctx->canonical],
         ];
     }
 
@@ -325,21 +385,22 @@ class SeoEngine
 
     protected static function populateFromDestination(SeoContext $ctx, Destination $destination, string $brand): void
     {
-        $ctx->title = !empty($destination->meta_title) ? $destination->meta_title : "{$destination->title} Tourism & Travel Guide | Kashmir Destinations | {$brand}";
+        $destName = $destination->name ?: ($destination->title ?: 'Destination');
+        $ctx->title = !empty($destination->meta_title) ? $destination->meta_title : "{$destName} Tourism & Travel Guide | {$brand}";
         $ctx->description = !empty($destination->meta_description)
             ? $destination->meta_description
-            : Str::limit(strip_tags($destination->description ?? "Explore {$destination->title} with complete sightseeing guides, tour packages, taxi rates & best seasons to visit with {$brand}."), 155);
+            : Str::limit(strip_tags($destination->description ?? "Explore {$destName} with complete sightseeing guides, tour packages, taxi fares & best seasons to visit with {$brand}."), 155);
         $ctx->keywords = !empty($destination->meta_keywords)
             ? $destination->meta_keywords
-            : "{$destination->title}, visit {$destination->title}, {$destination->title} tourism, Kashmir travel, {$brand}";
+            : "{$destName}, visit {$destName}, {$destName} tourism, Kashmir travel, {$brand}";
         $ctx->ogType = 'website';
         $ctx->ogImage = self::resolveImageUrl($destination->image ?? $destination->banner_image);
         $ctx->canonical = url('/destinations/' . $destination->slug);
 
         $ctx->breadcrumbs = [
             ['name' => 'Home', 'url' => url('/')],
-            ['name' => 'Destinations', 'url' => url('/destinations')],
-            ['name' => $destination->title, 'url' => $ctx->canonical],
+            ['name' => 'Destinations', 'url' => url('/view-destination')],
+            ['name' => $destName, 'url' => $ctx->canonical],
         ];
     }
 
@@ -419,36 +480,124 @@ class SeoEngine
         ];
     }
 
+    protected static function populateFromTourCategory(SeoContext $ctx, TourCategory $category, string $brand): void
+    {
+        $slug = strtolower((string) ($category->slug ?? $category->name ?? ''));
+        $isInternational = str_contains($slug, 'international');
+        $isDomestic = str_contains($slug, 'domestic');
+
+        if ($isInternational) {
+            $ctx->title = 'International Tour Packages | Lovelink Tour & Travels';
+            $ctx->description = 'Explore international holiday options with Lovelink Tour & Travels. Ask our team about destinations, itinerary planning and travel arrangements.';
+            $ctx->keywords = 'international tour packages, overseas holiday packages, Sri Lanka tour packages';
+        } elseif ($isDomestic) {
+            $ctx->title = 'Domestic Tour Packages in India | Lovelink Tour & Travels';
+            $ctx->description = 'Discover domestic tour packages across India, including Kashmir, Shimla, Manali and Ladakh. Enquire for itinerary options and travel arrangements.';
+            $ctx->keywords = 'India domestic tour packages, Kashmir tour packages, Shimla Manali packages, Ladakh tours';
+        } else {
+            $catName = $category->name ?: 'Tour Category';
+            $ctx->title = !empty($category->meta_title) && !self::isGenericPlaceholder($category->meta_title, $catName)
+                ? $category->meta_title
+                : "{$catName} Tour Packages | Lovelink Tour & Travels";
+            $ctx->description = !empty($category->meta_description) && !self::isGenericPlaceholder($category->meta_description, $catName)
+                ? $category->meta_description
+                : "Browse {$catName} holiday packages with Lovelink Tour & Travels. Explore curated itineraries, hotels, private cabs and travel assistance.";
+            $ctx->keywords = !empty($category->meta_keywords) && !self::isGenericPlaceholder($category->meta_keywords, $catName)
+                ? $category->meta_keywords
+                : "{$catName} tour packages, Kashmir tours, holiday packages, Lovelink Tour & Travels";
+        }
+
+        $ctx->ogType = 'website';
+        $ctx->ogImage = self::resolveImageUrl($category->image ?? $category->banner_image ?? $ctx->setting->header_logo ?? null);
+        $ctx->canonical = url('/tours/category/' . $category->slug);
+        $ctx->breadcrumbs = [
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => 'Tour Packages', 'url' => url('/tours')],
+            ['name' => $category->name ?: 'Category', 'url' => $ctx->canonical],
+        ];
+    }
+
+    protected static function populateFromDestinationCategory(SeoContext $ctx, DestinationCategory $category, string $brand): void
+    {
+        $catName = $category->name ?: 'Destinations';
+        $ctx->title = !empty($category->meta_title) ? $category->meta_title : "{$catName} Holiday Destinations | Lovelink Tour & Travels";
+        $ctx->description = !empty($category->meta_description)
+            ? $category->meta_description
+            : "Explore {$catName} destinations with Lovelink Tour & Travels. Compare sightseeing guides, tour packages and itinerary options.";
+        $ctx->keywords = !empty($category->meta_keywords) ? $category->meta_keywords : "{$catName} destinations, holiday guides, Lovelink Tour & Travels";
+        $ctx->ogType = 'website';
+        $ctx->ogImage = self::resolveImageUrl($category->image ?? $category->banner_image ?? $ctx->setting->header_logo ?? null);
+        $ctx->canonical = url('/destination/category/' . $category->slug);
+        $ctx->breadcrumbs = [
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => 'Destinations', 'url' => url('/view-destination')],
+            ['name' => $catName, 'url' => $ctx->canonical],
+        ];
+    }
+
+    protected static function populateFromTouristGuide(SeoContext $ctx, TouristGuide $guide, string $brand): void
+    {
+        $name = $guide->name ?: 'Travel Specialist';
+        $ctx->title = !empty($guide->meta_title) ? $guide->meta_title : "{$name} | Travel Team | Lovelink Tour & Travels";
+        $ctx->description = !empty($guide->meta_description)
+            ? $guide->meta_description
+            : Str::limit(strip_tags($guide->bio ?? "Meet {$name} at Lovelink Tour & Travels for local destination guidance and itinerary planning."), 155);
+        $ctx->keywords = !empty($guide->meta_keywords) ? $guide->meta_keywords : "{$name}, Kashmir travel guide, Lovelink Tour & Travels";
+        $ctx->ogType = 'website';
+        $ctx->ogImage = self::resolveImageUrl($guide->image ?? $guide->banner_image ?? $ctx->setting->header_logo ?? null);
+        $ctx->canonical = url('/guide/' . $guide->slug);
+        $ctx->breadcrumbs = [
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => 'About Us', 'url' => url('/about-us')],
+            ['name' => $name, 'url' => $ctx->canonical],
+        ];
+    }
+
     protected static function populateFromTourArchive(SeoContext $ctx, array $vars, string $brand): void
     {
         $stateName = isset($vars['state']->name) ? ucwords($vars['state']->name) : null;
-        $catName = isset($vars['categoryTour']->title) ? $vars['categoryTour']->title : (isset($vars['category']->title) ? $vars['category']->title : null);
+        $catName = isset($vars['categoryTour']->name) ? $vars['categoryTour']->name : (isset($vars['category']->name) ? $vars['category']->name : null);
+        $typeTitle = is_string($vars['title'] ?? null) ? trim($vars['title']) : '';
+        $isInternational = str_contains(strtolower($typeTitle), 'international');
+        $isDomestic = Request::input('domestic') === 'yes' || str_contains(strtolower($typeTitle), 'domestic');
 
         if ($stateName) {
-            $ctx->title = "{$stateName} Tour Packages 2026 | Best Itineraries & Cab Stays | {$brand}";
-            $ctx->description = "Explore top rated {$stateName} tour packages with private cab, houseboat stays, Shikara rides & transparent quotes from native Kashmir operators.";
-            $ctx->keywords = "{$stateName} tour packages, {$stateName} trip 2026, holiday in {$stateName}, {$brand}";
+            if (strtolower($stateName) === 'srilanka') {
+                $stateName = 'Sri Lanka';
+            }
+            $ctx->title = "{$stateName} Tour Packages | Lovelink Tour & Travels";
+            $ctx->description = "Explore {$stateName} tour packages with Lovelink Tour & Travels. Discover curated itineraries, hotel stays, transport options and personalised assistance.";
+            $ctx->keywords = "{$stateName} tour packages, {$stateName} holiday packages, Lovelink Tour & Travels";
             $ctx->breadcrumbs = [
                 ['name' => 'Home', 'url' => url('/')],
                 ['name' => 'Tour Packages', 'url' => url('/tours')],
                 ['name' => "{$stateName} Tours", 'url' => url()->current()],
             ];
+        } elseif ($isInternational) {
+            $ctx->title = 'International Tour Packages | Lovelink Tour & Travels';
+            $ctx->description = 'Explore international holiday options with Lovelink Tour & Travels. Ask our team about destinations, itinerary planning and travel arrangements.';
+            $ctx->keywords = 'international tour packages, overseas holiday packages, Sri Lanka tour packages';
+            $ctx->breadcrumbs = [
+                ['name' => 'Home', 'url' => url('/')],
+                ['name' => 'Tour Packages', 'url' => url('/tours')],
+                ['name' => 'International Tours', 'url' => url()->current()],
+            ];
         } elseif ($catName) {
-            $ctx->title = "{$catName} Holiday Packages | Curated Kashmir Tours | {$brand}";
-            $ctx->description = "Book {$catName} tour packages in Kashmir. Verified hotels, deluxe houseboats, and customized itineraries by {$brand}.";
-            $ctx->keywords = "{$catName} packages, Kashmir tour packages, {$brand}";
+            $ctx->title = "{$catName} Tour Packages | Lovelink Tour & Travels";
+            $ctx->description = "Book {$catName} tour packages with Lovelink Tour & Travels. Verified hotels, private transport and customized itineraries.";
+            $ctx->keywords = "{$catName} packages, Kashmir tour packages, Lovelink Tour & Travels";
             $ctx->breadcrumbs = [
                 ['name' => 'Home', 'url' => url('/')],
                 ['name' => 'Tour Packages', 'url' => url('/tours')],
                 ['name' => $catName, 'url' => url()->current()],
             ];
         } else {
-            $ctx->title = "Kashmir & Ladakh Tour Packages 2026 | Handcrafted Itineraries | {$brand}";
-            $ctx->description = "Browse premium Kashmir holiday packages with private sanitized cabs, luxury houseboats & 24/7 on-ground support. Direct local operator pricing.";
-            $ctx->keywords = "Kashmir tour packages, Srinagar holiday, Ladakh packages, Kashmir honeymoon package, {$brand}";
+            $ctx->title = 'Domestic Tour Packages in India | Lovelink Tour & Travels';
+            $ctx->description = 'Discover domestic tour packages across India, including Kashmir, Shimla, Manali and Ladakh. Enquire for itinerary options and travel arrangements.';
+            $ctx->keywords = 'India domestic tour packages, Kashmir tour packages, Shimla Manali packages, Ladakh tours';
             $ctx->breadcrumbs = [
                 ['name' => 'Home', 'url' => url('/')],
-                ['name' => 'All Tour Packages', 'url' => url('/tours')],
+                ['name' => $isDomestic ? 'Domestic Tours' : 'All Tour Packages', 'url' => url('/tours')],
             ];
         }
 
@@ -459,9 +608,9 @@ class SeoEngine
 
     protected static function populateFromHotelArchive(SeoContext $ctx, array $vars, string $brand): void
     {
-        $ctx->title = "Hotels & Luxury Resorts in Kashmir | Verified Stays & Houseboats | {$brand}";
-        $ctx->description = "Handpicked hotels, mountain view boutique stays & traditional deluxe houseboats in Srinagar, Gulmarg & Pahalgam with direct verified rates.";
-        $ctx->keywords = "hotels in Kashmir, Srinagar hotels, Pahalgam resorts, luxury houseboats Dal Lake, Gulmarg hotels, {$brand}";
+        $ctx->title = 'Hotel Booking & Stays | Lovelink Tour & Travels';
+        $ctx->description = 'Find accommodation options for your trip with Lovelink Tour & Travels. Enquire about hotel categories, locations, availability and meal plans.';
+        $ctx->keywords = 'hotel booking Kashmir, hotels in Srinagar, hotels in Pahalgam, holiday accommodation';
         $ctx->ogType = 'website';
         $ctx->ogImage = self::resolveImageUrl($ctx->setting->header_logo ?? null);
         $ctx->canonical = url('/hotels');
@@ -471,11 +620,25 @@ class SeoEngine
         ];
     }
 
+    protected static function populateFromHouseboatArchive(SeoContext $ctx, Setting $setting): void
+    {
+        $ctx->title = 'Houseboat Stays in Kashmir | Lovelink Tour & Travels';
+        $ctx->description = 'Explore traditional houseboat stays in Srinagar on Dal Lake and Nigeen Lake with Lovelink Tour & Travels. Enquire for availability and meal plans.';
+        $ctx->keywords = 'Kashmir houseboat booking, Dal Lake houseboat, Nigeen Lake stays, Srinagar houseboats';
+        $ctx->ogType = 'website';
+        $ctx->ogImage = self::resolveImageUrl($setting->header_logo ?? null);
+        $ctx->canonical = url('/houseboats');
+        $ctx->breadcrumbs = [
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => 'Houseboats', 'url' => $ctx->canonical],
+        ];
+    }
+
     protected static function populateFromCabArchive(SeoContext $ctx, array $vars, string $brand): void
     {
-        $ctx->title = "Private Cab & Taxi Rentals in Kashmir | Srinagar, Gulmarg, Pahalgam | {$brand}";
-        $ctx->description = "Book sanitized private taxis & SUVs with verified native drivers in Kashmir. Etios, Innova Crysta, Tempo Traveller at government approved transparent rates.";
-        $ctx->keywords = "Kashmir taxi service, cab rental Srinagar, Innova rental Kashmir, airport taxi Srinagar, car hire Kashmir, {$brand}";
+        $ctx->title = 'Car Rental & Cab Services | Lovelink Tour & Travels';
+        $ctx->description = 'Arrange cab and vehicle services for holidays, airport transfers and sightseeing. Check vehicle options, seating capacity and route availability.';
+        $ctx->keywords = 'Kashmir cab service, car rental Kashmir, tourist taxi, airport transfers';
         $ctx->ogType = 'website';
         $ctx->ogImage = self::resolveImageUrl($ctx->setting->header_logo ?? null);
         $ctx->canonical = url('/cabs');
@@ -487,12 +650,12 @@ class SeoEngine
 
     protected static function populateFromDestinationArchive(SeoContext $ctx, array $vars, string $brand): void
     {
-        $ctx->title = "Top Tourist Destinations in Kashmir & Ladakh | Travel Guides | {$brand}";
-        $ctx->description = "Complete travel guides for Srinagar, Gulmarg, Pahalgam, Sonamarg, Doodhpathri, Gurez Valley & Ladakh. Sightseeing spots, taxi fares & weather guides.";
-        $ctx->keywords = "Kashmir destinations, places to visit in Kashmir, Srinagar sightseeing, Gulmarg tourism, Pahalgam spots, {$brand}";
+        $ctx->title = 'Explore Holiday Destinations | Lovelink Tour & Travels';
+        $ctx->description = 'Explore holiday destinations including Kashmir, Himachal, Ladakh and other locations. Compare travel options and enquire about your preferred trip.';
+        $ctx->keywords = 'holiday destinations, Kashmir destinations, Himachal destinations, Ladakh destinations';
         $ctx->ogType = 'website';
         $ctx->ogImage = self::resolveImageUrl($ctx->setting->header_logo ?? null);
-        $ctx->canonical = url('/destinations');
+        $ctx->canonical = url('/view-destination');
         $ctx->breadcrumbs = [
             ['name' => 'Home', 'url' => url('/')],
             ['name' => 'Destinations', 'url' => $ctx->canonical],
@@ -501,9 +664,9 @@ class SeoEngine
 
     protected static function populateFromBlogArchive(SeoContext $ctx, array $vars, string $brand): void
     {
-        $ctx->title = "Kashmir Travel Blog & Expert Insider Guides | {$brand}";
-        $ctx->description = "Read expert travel advice, seasonal guides, snow forecasts, itinerary tips, local food recommendations & travel safety in Kashmir.";
-        $ctx->keywords = "Kashmir travel blog, Kashmir tips, best time to visit Kashmir, Gulmarg guide, Srinagar travel tips, {$brand}";
+        $ctx->title = 'Travel Guides & Holiday Tips | Lovelink Tour & Travels';
+        $ctx->description = 'Read destination guides, travel tips and itinerary ideas for Kashmir, Himachal, Ladakh and other holiday destinations.';
+        $ctx->keywords = 'Kashmir travel guide, Ladakh travel tips, Himachal travel blog, holiday planning tips';
         $ctx->ogType = 'website';
         $ctx->ogImage = self::resolveImageUrl($ctx->setting->header_logo ?? null);
         $ctx->canonical = url('/blogs');
@@ -513,17 +676,61 @@ class SeoEngine
         ];
     }
 
+    protected static function populateFromAbout(SeoContext $ctx, Setting $setting, string $brand): void
+    {
+        $ctx->title = 'About Lovelink Tour & Travels | Travel Experiences in India';
+        $ctx->description = 'Know Lovelink Tour & Travels, our travel services and destination expertise. Contact our team to plan a holiday suited to your travel needs.';
+        $ctx->keywords = 'about Lovelink Tour & Travels, travel agency in Kashmir, India tour operator';
+        $ctx->ogType = 'website';
+        $ctx->ogImage = self::resolveImageUrl($setting->header_logo ?? null);
+        $ctx->canonical = url('/about-us');
+        $ctx->breadcrumbs = [
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => 'About Us', 'url' => $ctx->canonical],
+        ];
+    }
+
+    protected static function populateFromContact(SeoContext $ctx, Setting $setting, string $brand): void
+    {
+        $ctx->title = 'Contact Lovelink Tour & Travels | Plan Your Holiday';
+        $ctx->description = 'Contact Lovelink Tour & Travels for tour enquiries, itinerary planning and booking assistance. Reach our team using the verified contact details on this page.';
+        $ctx->keywords = 'contact Lovelink Tour & Travels, tour enquiry, travel booking assistance';
+        $ctx->ogType = 'website';
+        $ctx->ogImage = self::resolveImageUrl($setting->header_logo ?? null);
+        $ctx->canonical = url('/contact');
+        $ctx->breadcrumbs = [
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => 'Contact', 'url' => $ctx->canonical],
+        ];
+    }
+
+    protected static function populateFromGallery(SeoContext $ctx, bool $isVideo, Setting $setting): void
+    {
+        $ctx->title = $isVideo
+            ? 'Travel Videos & Guest Experiences | Lovelink Tour & Travels'
+            : 'Travel Photos & Guest Experiences | Lovelink Tour & Travels';
+        $ctx->description = 'View travel photos and guest experiences from destinations served by Lovelink Tour & Travels. Get inspiration for your next holiday.';
+        $ctx->keywords = 'Lovelink travel gallery, Kashmir travel photos, Himachal travel photos, Ladakh travel photos';
+        $ctx->ogType = 'website';
+        $ctx->ogImage = self::resolveImageUrl($setting->header_logo ?? null);
+        $ctx->canonical = url($isVideo ? '/video-gallery' : '/photo-gallery');
+        $ctx->breadcrumbs = [
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => $isVideo ? 'Video Gallery' : 'Gallery', 'url' => $ctx->canonical],
+        ];
+    }
+
     protected static function populateFromHome(SeoContext $ctx, Setting $setting, string $brand): void
     {
-        $ctx->title = !empty($setting->meta_title)
+        $ctx->title = !self::isGenericPlaceholder($setting->meta_title ?? null, $brand)
             ? $setting->meta_title
-            : "{$brand} — 5.0★ Tour Operator in Srinagar Kashmir | Packages, Cabs & Stays";
-        $ctx->description = !empty($setting->meta_description)
+            : 'Lovelink Tour & Travels | Kashmir, Shimla Manali & Ladakh Tours';
+        $ctx->description = !self::isGenericPlaceholder($setting->meta_description ?? null, $brand)
             ? $setting->meta_description
-            : "Custom Kashmir & Ladakh holiday packages. Private sanitized cabs, luxury houseboats & travel plans. 5.0★ rated local team in Srinagar.";
-        $ctx->keywords = !empty($setting->meta_keywords)
+            : 'Plan Kashmir, Shimla Manali and Ladakh holidays with Lovelink Tour & Travels. Explore tour options, clear inclusions and personalised travel assistance.';
+        $ctx->keywords = !self::isGenericPlaceholder($setting->meta_keywords ?? null, $brand)
             ? $setting->meta_keywords
-            : "{$brand}, Kashmir tour packages, Srinagar tour operator, Kashmir honeymoon package, Srinagar car rental with driver, Ladakh tour packages, Kashmir houseboats";
+            : 'Kashmir tour packages, Shimla Manali tour packages, Ladakh tour packages, Lovelink Tour & Travels';
         $ctx->ogType = 'website';
         $ctx->ogImage = self::resolveImageUrl($setting->header_logo ?? null);
         $ctx->canonical = url('/');
@@ -687,7 +894,16 @@ class SeoEngine
             case 'cab_archive':
             case 'destination_archive':
             case 'blog_archive':
+            case 'gallery':
                 $schemas[] = self::buildCollectionPageSchema($ctx);
+                break;
+
+            case 'about':
+                $schemas[] = self::buildWebPageSchema($ctx, 'AboutPage');
+                break;
+
+            case 'contact':
+                $schemas[] = self::buildWebPageSchema($ctx, 'ContactPage');
                 break;
         }
 
@@ -712,12 +928,12 @@ class SeoEngine
         $phoneClean = '+' . preg_replace('/[^0-9]/', '', (string)$phone);
         $logoUrl = self::resolveImageUrl($setting->header_logo ?? null);
 
-        return [
+        $agency = [
             '@context' => 'https://schema.org',
             '@type' => ['TravelAgency', 'LocalBusiness'],
             '@id' => "{$baseUrl}#organization",
             'name' => $brand,
-            'legalName' => "{$brand} Tour & Travels Pvt. Ltd.",
+            'legalName' => 'Lovelink Tour & Travels',
             'url' => $baseUrl,
             'logo' => [
                 '@type' => 'ImageObject',
@@ -726,41 +942,26 @@ class SeoEngine
                 'height' => 48,
             ],
             'image' => $logoUrl,
-            'description' => !empty($setting->meta_description)
+            'description' => !self::isGenericPlaceholder($setting->meta_description ?? null, $brand)
                 ? $setting->meta_description
-                : "{$brand} is a premier tour operator based in Srinagar, offering customized Kashmir and Ladakh tour packages, luxury houseboat bookings, and private car rentals with native drivers.",
+                : 'Lovelink Tour & Travels is a tour operator based in Srinagar, offering customized Kashmir, Himachal, Ladakh and international tour packages, hotel & houseboat bookings, and private cab services.',
             'telephone' => $phoneClean,
-            'email' => $setting->email ?? 'info@lovelink.in',
+            'email' => $setting->email ?: 'Lovelinktravels@gmail.com',
             'priceRange' => '₹₹ - ₹₹₹',
             'currenciesAccepted' => 'INR',
             'paymentAccepted' => 'Cash, Credit Card, Bank Transfer, UPI, Net Banking',
             'address' => [
                 '@type' => 'PostalAddress',
-                'streetAddress' => $setting->address ?? 'Boulevard Road, Near Dal Lake',
+                'streetAddress' => $setting->address ?: 'NH1, Near Power House',
                 'addressLocality' => 'Srinagar',
                 'addressRegion' => 'Jammu and Kashmir',
-                'postalCode' => '190001',
+                'postalCode' => '191202',
                 'addressCountry' => 'IN',
             ],
             'geo' => [
                 '@type' => 'GeoCoordinates',
                 'latitude' => '34.0836',
                 'longitude' => '74.7974',
-            ],
-            'openingHoursSpecification' => [
-                [
-                    '@type' => 'OpeningHoursSpecification',
-                    'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-                    'opens' => '00:00',
-                    'closes' => '23:59',
-                ]
-            ],
-            'aggregateRating' => [
-                '@type' => 'AggregateRating',
-                'ratingValue' => '5.0',
-                'reviewCount' => '148',
-                'bestRating' => '5',
-                'worstRating' => '1',
             ],
             'areaServed' => [
                 ['@type' => 'City', 'name' => 'Srinagar'],
@@ -786,6 +987,20 @@ class SeoEngine
                 ]
             ]
         ];
+
+        $testimonialCount = Testimonial::where('status', 1)->count();
+        if ($testimonialCount > 0) {
+            $avg = Testimonial::where('status', 1)->avg('rating') ?: 4.9;
+            $agency['aggregateRating'] = [
+                '@type' => 'AggregateRating',
+                'ratingValue' => number_format((float) $avg, 1),
+                'reviewCount' => (string) $testimonialCount,
+                'bestRating' => '5',
+                'worstRating' => '1',
+            ];
+        }
+
+        return $agency;
     }
 
     /**
@@ -889,20 +1104,12 @@ class SeoEngine
             'image' => array_values(array_unique(array_filter($images))),
             'touristType' => ['Family', 'Couple', 'Honeymoon', 'Adventure', 'Leisure Group'],
             'provider' => ['@id' => "{$baseUrl}#organization"],
-            'aggregateRating' => [
-                '@type' => 'AggregateRating',
-                'ratingValue' => !empty($tour->rating) ? (string)$tour->rating : '5.0',
-                'reviewCount' => '64',
-                'bestRating' => '5',
-                'worstRating' => '1',
-            ],
             'duration' => self::parseDurationToIso8601($tour->duration ?? '3N | 4D'),
             'inLanguage' => 'en-IN',
             'additionalProperty' => [
                 ['@type' => 'PropertyValue', 'name' => 'Duration', 'value' => $tour->duration ?? 'Customized'],
-                ['@type' => 'PropertyValue', 'name' => 'Vehicle', 'value' => 'Private Sanitized Cab Included'],
-                ['@type' => 'PropertyValue', 'name' => 'Stays', 'value' => 'Hotel & Traditional Houseboat'],
-                ['@type' => 'PropertyValue', 'name' => 'Support', 'value' => '24/7 Dedicated Local Ground Care'],
+                ['@type' => 'PropertyValue', 'name' => 'Vehicle', 'value' => 'Private Cab Included'],
+                ['@type' => 'PropertyValue', 'name' => 'Stays', 'value' => 'Hotel & Houseboat Options'],
             ]
         ];
 
@@ -992,13 +1199,14 @@ class SeoEngine
     {
         $baseUrl = rtrim(url('/'), '/');
         $hotelUrl = url('/hotel/' . $hotel->slug);
+        $hotelName = $hotel->name ?: ($hotel->title ?: 'Hotel');
         $price = preg_replace('/[^0-9.]/', '', (string)$hotel->price);
 
-        return [
+        $schema = [
             '@context' => 'https://schema.org',
             '@type' => ['LodgingBusiness', 'Hotel'],
             '@id' => "{$hotelUrl}#hotel",
-            'name' => $hotel->title,
+            'name' => $hotelName,
             'url' => $hotelUrl,
             'image' => self::resolveImageUrl($hotel->image ?? $hotel->banner_image),
             'description' => !empty($hotel->meta_description) ? $hotel->meta_description : Str::limit(strip_tags($hotel->description ?? ''), 200),
@@ -1008,31 +1216,37 @@ class SeoEngine
                 'addressRegion' => 'Jammu and Kashmir',
                 'addressCountry' => 'IN',
             ],
-            'priceRange' => !empty($price) ? "₹{$price} per night" : "₹₹ - ₹₹₹",
-            'aggregateRating' => [
-                '@type' => 'AggregateRating',
-                'ratingValue' => '4.8',
-                'reviewCount' => '42',
+            'priceRange' => !empty($price) ? "₹{$price} per night" : '₹₹ - ₹₹₹',
+        ];
+
+        if (!empty($hotel->star_rating)) {
+            $schema['starRating'] = [
+                '@type' => 'Rating',
+                'ratingValue' => (string)$hotel->star_rating,
                 'bestRating' => '5',
-            ],
-            'offers' => [
+            ];
+        }
+
+        if (!empty($price)) {
+            $schema['offers'] = [
                 '@type' => 'Offer',
                 'priceCurrency' => 'INR',
-                'price' => !empty($price) ? $price : '3500',
+                'price' => $price,
                 'availability' => 'https://schema.org/InStock',
                 'url' => $hotelUrl,
                 'seller' => ['@id' => "{$baseUrl}#organization"],
-            ]
-        ];
+            ];
+        }
+
+        return $schema;
     }
 
     protected static function buildHouseboatSchema(Houseboat $houseboat, Setting $setting): array
     {
-        $baseUrl = rtrim(url('/'), '/');
         $hbUrl = url('/houseboat/' . $houseboat->slug);
         $name = $houseboat->name ?? $houseboat->title ?? 'Houseboat';
 
-        return [
+        $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'LodgingBusiness',
             '@id' => "{$hbUrl}#houseboat",
@@ -1046,13 +1260,17 @@ class SeoEngine
                 'addressRegion' => 'Jammu and Kashmir',
                 'addressCountry' => 'IN',
             ],
-            'aggregateRating' => [
-                '@type' => 'AggregateRating',
-                'ratingValue' => (string)($houseboat->star_rating ?: '5'),
-                'reviewCount' => '28',
-                'bestRating' => '5',
-            ],
         ];
+
+        if (!empty($houseboat->star_rating)) {
+            $schema['starRating'] = [
+                '@type' => 'Rating',
+                'ratingValue' => (string)$houseboat->star_rating,
+                'bestRating' => '5',
+            ];
+        }
+
+        return $schema;
     }
 
     /**
@@ -1062,13 +1280,14 @@ class SeoEngine
     {
         $baseUrl = rtrim(url('/'), '/');
         $cabUrl = url('/cab/' . $cab->slug);
+        $cabName = $cab->name ?: ($cab->title ?: 'Private Cab');
         $price = preg_replace('/[^0-9.]/', '', (string)$cab->price);
 
-        return [
+        $schema = [
             '@context' => 'https://schema.org',
             '@type' => ['Service', 'Product'],
             '@id' => "{$cabUrl}#service",
-            'name' => "{$cab->title} Car Rental with Native Driver in Kashmir",
+            'name' => "{$cabName} Car Rental with Driver",
             'serviceType' => 'Private Taxi & Sightseeing Cab Service',
             'description' => !empty($cab->meta_description) ? $cab->meta_description : Str::limit(strip_tags($cab->description ?? ''), 200),
             'image' => self::resolveImageUrl($cab->image ?? $cab->banner_image),
@@ -1077,20 +1296,24 @@ class SeoEngine
                 ['@type' => 'AdministrativeArea', 'name' => 'Kashmir'],
                 ['@type' => 'City', 'name' => 'Srinagar'],
             ],
-            'offers' => [
+            'additionalProperty' => [
+                ['@type' => 'PropertyValue', 'name' => 'Seating Capacity', 'value' => $cab->seating_capacity ?? 'As specified'],
+                ['@type' => 'PropertyValue', 'name' => 'Cab Type', 'value' => $cab->cab_type ?? 'Private AC Vehicle'],
+            ]
+        ];
+
+        if (!empty($price)) {
+            $schema['offers'] = [
                 '@type' => 'Offer',
                 'priceCurrency' => 'INR',
-                'price' => !empty($price) ? $price : '2500',
+                'price' => $price,
                 'availability' => 'https://schema.org/InStock',
                 'url' => $cabUrl,
                 'seller' => ['@id' => "{$baseUrl}#organization"],
-            ],
-            'additionalProperty' => [
-                ['@type' => 'PropertyValue', 'name' => 'Seating Capacity', 'value' => $cab->seating_capacity ?? '4-7 Passengers'],
-                ['@type' => 'PropertyValue', 'name' => 'Driver', 'value' => 'Verified Native Professional Driver Included'],
-                ['@type' => 'PropertyValue', 'name' => 'Sanitization', 'value' => 'Cleaned & Sanitized Fleet'],
-            ]
-        ];
+            ];
+        }
+
+        return $schema;
     }
 
     /**
@@ -1150,20 +1373,40 @@ class SeoEngine
     protected static function buildDestinationSchema(Destination $dest, Setting $setting): array
     {
         $destUrl = url('/destinations/' . $dest->slug);
+        $destName = $dest->name ?: ($dest->title ?: 'Destination');
 
         return [
             '@context' => 'https://schema.org',
             '@type' => 'TouristDestination',
             '@id' => "{$destUrl}#destination",
-            'name' => $dest->title,
+            'name' => $destName,
             'description' => !empty($dest->meta_description) ? $dest->meta_description : Str::limit(strip_tags($dest->description ?? ''), 200),
             'image' => self::resolveImageUrl($dest->image ?? $dest->banner_image),
             'touristType' => ['Family', 'Honeymoon', 'Adventure', 'Nature Lovers'],
             'containedInPlace' => [
                 '@type' => 'AdministrativeArea',
-                'name' => 'Jammu and Kashmir',
+                'name' => $dest->location ?: 'Jammu and Kashmir',
                 'addressCountry' => 'IN',
             ],
+        ];
+    }
+
+    /**
+     * AboutPage / ContactPage Schema
+     */
+    protected static function buildWebPageSchema(SeoContext $ctx, string $type = 'WebPage'): array
+    {
+        $baseUrl = rtrim(url('/'), '/');
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => $type,
+            '@id' => "{$ctx->canonical}#webpage",
+            'name' => $ctx->title,
+            'url' => $ctx->canonical,
+            'description' => $ctx->description,
+            'isPartOf' => ['@id' => "{$baseUrl}#website"],
+            'about' => ['@id' => "{$baseUrl}#organization"],
         ];
     }
 
@@ -1262,7 +1505,10 @@ class SeoEngine
                 $submaps = [
                     ['loc' => "{$baseUrl}/sitemap-static.xml", 'lastmod' => date('Y-m-d')],
                     ['loc' => "{$baseUrl}/sitemap-tours.xml", 'lastmod' => Tour::max('updated_at') ? (new \DateTime(Tour::max('updated_at')))->format('Y-m-d') : date('Y-m-d')],
+                    ['loc' => "{$baseUrl}/sitemap-categories.xml", 'lastmod' => TourCategory::max('updated_at') ? (new \DateTime(TourCategory::max('updated_at')))->format('Y-m-d') : date('Y-m-d')],
+                    ['loc' => "{$baseUrl}/sitemap-states.xml", 'lastmod' => State::max('updated_at') ? (new \DateTime(State::max('updated_at')))->format('Y-m-d') : date('Y-m-d')],
                     ['loc' => "{$baseUrl}/sitemap-hotels.xml", 'lastmod' => Hotel::max('updated_at') ? (new \DateTime(Hotel::max('updated_at')))->format('Y-m-d') : date('Y-m-d')],
+                    ['loc' => "{$baseUrl}/sitemap-houseboats.xml", 'lastmod' => Houseboat::max('updated_at') ? (new \DateTime(Houseboat::max('updated_at')))->format('Y-m-d') : date('Y-m-d')],
                     ['loc' => "{$baseUrl}/sitemap-cabs.xml", 'lastmod' => Cab::max('updated_at') ? (new \DateTime(Cab::max('updated_at')))->format('Y-m-d') : date('Y-m-d')],
                     ['loc' => "{$baseUrl}/sitemap-destinations.xml", 'lastmod' => Destination::max('updated_at') ? (new \DateTime(Destination::max('updated_at')))->format('Y-m-d') : date('Y-m-d')],
                     ['loc' => "{$baseUrl}/sitemap-blogs.xml", 'lastmod' => Blog::max('updated_at') ? (new \DateTime(Blog::max('updated_at')))->format('Y-m-d') : date('Y-m-d')],
@@ -1290,13 +1536,16 @@ class SeoEngine
                     ['url' => "{$baseUrl}/", 'priority' => '1.0', 'changefreq' => 'daily'],
                     ['url' => "{$baseUrl}/tours", 'priority' => '0.9', 'changefreq' => 'daily'],
                     ['url' => "{$baseUrl}/hotels", 'priority' => '0.9', 'changefreq' => 'daily'],
+                    ['url' => "{$baseUrl}/houseboats", 'priority' => '0.9', 'changefreq' => 'daily'],
                     ['url' => "{$baseUrl}/cabs", 'priority' => '0.9', 'changefreq' => 'weekly'],
-                    ['url' => "{$baseUrl}/destinations", 'priority' => '0.8', 'changefreq' => 'weekly'],
+                    ['url' => "{$baseUrl}/view-destination", 'priority' => '0.8', 'changefreq' => 'weekly'],
                     ['url' => "{$baseUrl}/blogs", 'priority' => '0.8', 'changefreq' => 'weekly'],
                     ['url' => "{$baseUrl}/activity", 'priority' => '0.8', 'changefreq' => 'weekly'],
+                    ['url' => "{$baseUrl}/services", 'priority' => '0.8', 'changefreq' => 'monthly'],
+                    ['url' => "{$baseUrl}/photo-gallery", 'priority' => '0.7', 'changefreq' => 'weekly'],
                     ['url' => "{$baseUrl}/about-us", 'priority' => '0.7', 'changefreq' => 'monthly'],
-                    ['url' => "{$baseUrl}/contact-us", 'priority' => '0.7', 'changefreq' => 'monthly'],
-                    ['url' => "{$baseUrl}/faqs", 'priority' => '0.7', 'changefreq' => 'monthly'],
+                    ['url' => "{$baseUrl}/contact", 'priority' => '0.7', 'changefreq' => 'monthly'],
+                    ['url' => "{$baseUrl}/faq", 'priority' => '0.7', 'changefreq' => 'monthly'],
                 ];
                 foreach ($staticRoutes as $r) {
                     $urls[] = [
@@ -1309,7 +1558,7 @@ class SeoEngine
                 break;
 
             case 'tours':
-                foreach (Tour::all() as $t) {
+                foreach (Tour::where('status', 1)->get() as $t) {
                     $img = self::resolveImageUrl($t->image ?? $t->banner_image);
                     $urls[] = [
                         'loc' => route('tour.details', $t->slug),
@@ -1319,14 +1568,49 @@ class SeoEngine
                         'image' => [
                             'loc' => $img,
                             'title' => $t->title,
-                            'caption' => "Kashmir Tour Package - {$t->title}"
+                            'caption' => "Tour Package - {$t->title}"
+                        ]
+                    ];
+                }
+                break;
+
+            case 'categories':
+                foreach (TourCategory::where('status', 1)->get() as $cat) {
+                    $img = self::resolveImageUrl($cat->image ?? $cat->banner_image);
+                    $urls[] = [
+                        'loc' => url('/tours/category/' . $cat->slug),
+                        'lastmod' => $cat->updated_at ? $cat->updated_at->format('Y-m-d') : date('Y-m-d'),
+                        'changefreq' => 'weekly',
+                        'priority' => '0.8',
+                        'image' => [
+                            'loc' => $img,
+                            'title' => $cat->name,
+                            'caption' => "{$cat->name} Tour Packages"
+                        ]
+                    ];
+                }
+                break;
+
+            case 'states':
+                foreach (State::where('status', 1)->get() as $st) {
+                    $img = self::resolveImageUrl($st->image ?? $st->banner_image);
+                    $urls[] = [
+                        'loc' => url('/tours-by-state/' . $st->slug),
+                        'lastmod' => $st->updated_at ? $st->updated_at->format('Y-m-d') : date('Y-m-d'),
+                        'changefreq' => 'weekly',
+                        'priority' => '0.8',
+                        'image' => [
+                            'loc' => $img,
+                            'title' => $st->name,
+                            'caption' => "{$st->name} Tour Packages"
                         ]
                     ];
                 }
                 break;
 
             case 'hotels':
-                foreach (Hotel::all() as $h) {
+                foreach (Hotel::where('status', 1)->get() as $h) {
+                    $hotelName = $h->name ?: ($h->title ?: 'Hotel');
                     $img = self::resolveImageUrl($h->image ?? $h->banner_image);
                     $urls[] = [
                         'loc' => url('/hotel/' . $h->slug),
@@ -1335,15 +1619,34 @@ class SeoEngine
                         'priority' => '0.8',
                         'image' => [
                             'loc' => $img,
-                            'title' => $h->title,
-                            'caption' => "Hotel & Resort Stay - {$h->title}"
+                            'title' => $hotelName,
+                            'caption' => "Hotel & Resort Stay - {$hotelName}"
+                        ]
+                    ];
+                }
+                break;
+
+            case 'houseboats':
+                foreach (Houseboat::where('status', 1)->get() as $hb) {
+                    $hbName = $hb->name ?: 'Houseboat';
+                    $img = self::resolveImageUrl($hb->image ?? $hb->banner_image);
+                    $urls[] = [
+                        'loc' => url('/houseboat/' . $hb->slug),
+                        'lastmod' => $hb->updated_at ? $hb->updated_at->format('Y-m-d') : date('Y-m-d'),
+                        'changefreq' => 'weekly',
+                        'priority' => '0.8',
+                        'image' => [
+                            'loc' => $img,
+                            'title' => $hbName,
+                            'caption' => "Houseboat Stay - {$hbName}"
                         ]
                     ];
                 }
                 break;
 
             case 'cabs':
-                foreach (Cab::all() as $c) {
+                foreach (Cab::where('status', 1)->get() as $c) {
+                    $cabName = $c->name ?: ($c->title ?: 'Cab');
                     $img = self::resolveImageUrl($c->image ?? $c->banner_image);
                     $urls[] = [
                         'loc' => url('/cab/' . $c->slug),
@@ -1352,15 +1655,16 @@ class SeoEngine
                         'priority' => '0.8',
                         'image' => [
                             'loc' => $img,
-                            'title' => $c->title,
-                            'caption' => "Private Taxi Rental - {$c->title}"
+                            'title' => $cabName,
+                            'caption' => "Private Taxi Rental - {$cabName}"
                         ]
                     ];
                 }
                 break;
 
             case 'destinations':
-                foreach (Destination::all() as $d) {
+                foreach (Destination::where('status', 1)->get() as $d) {
+                    $destName = $d->name ?: ($d->title ?: 'Destination');
                     $img = self::resolveImageUrl($d->image ?? $d->banner_image);
                     $urls[] = [
                         'loc' => url('/destinations/' . $d->slug),
@@ -1369,15 +1673,15 @@ class SeoEngine
                         'priority' => '0.8',
                         'image' => [
                             'loc' => $img,
-                            'title' => $d->title,
-                            'caption' => "Kashmir Destination Guide - {$d->title}"
+                            'title' => $destName,
+                            'caption' => "Destination Guide - {$destName}"
                         ]
                     ];
                 }
                 break;
 
             case 'blogs':
-                foreach (Blog::all() as $b) {
+                foreach (Blog::where('status', 1)->get() as $b) {
                     $img = self::resolveImageUrl($b->image ?? $b->banner_image);
                     $urls[] = [
                         'loc' => url('/blog/' . $b->slug),
@@ -1459,8 +1763,9 @@ class SeoEngine
             "Disallow: /api/",
             "",
             "# Allow core render assets",
-            "Allow: /webassets/css/style.css",
-            "Allow: /webassets/js/main.js",
+            "Allow: /webassets/css/",
+            "Allow: /webassets/js/",
+            "Allow: /webassets/img/",
             "",
             "# Block unauthorized aggressive AI crawlers",
             "User-agent: GPTBot",
@@ -1493,10 +1798,24 @@ class SeoEngine
         });
     }
 
+    protected static function isGenericPlaceholder(?string $value, string $brand): bool
+    {
+        $clean = strtolower(trim((string) $value));
+        if ($clean === '') {
+            return true;
+        }
+        $brandClean = strtolower(trim($brand));
+        return in_array($clean, [$brandClean, 'love link', 'lovelink', 'love link tour & travels', 'lovelink tour & travels'], true);
+    }
+
     protected static function resolveImageUrl(?string $path): string
     {
         if (empty($path)) {
-            return asset('webassets/img/hero-banner.jpg');
+            $setting = self::getSetting();
+            if (!empty($setting->header_logo)) {
+                return asset('storage/' . ltrim($setting->header_logo, '/'));
+            }
+            return asset('webassets/img/logo.svg');
         }
         if (Str::startsWith($path, ['http://', 'https://'])) {
             return $path;

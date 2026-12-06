@@ -10,7 +10,7 @@
 <div class="breadcumb-wrapper " {!! breadcrumbBgAttrs(!empty($service->page_bg_image) ? asset('storage/' . $service->page_bg_image) : getImageByType(request()->segment(1), $setting ?? null), $setting ?? null) !!}>
         <div class="container">
             <div class="breadcumb-content">
-                <h1 class="breadcumb-title">Service Details</h1>
+                <h1 class="breadcumb-title">{{ $service->title }}</h1>
                 <ul class="breadcumb-menu">
                 <li><a href="{{ route('home') }}">Home</a></li>
                     <li><a href="{{ route('home.service') }}">Services</a></li>
@@ -29,10 +29,10 @@ tour Area
                         <div class="service-img"><img src="{{ asset('storage/' . $service->banner_image) }}" alt=""></div>
                         <div class="page-content">
                             <div class="page-meta mt-50 mb-45">
-                                <a class="page-tag" href="tour.html">Featured</a>
+                                <a class="page-tag" href="{{ route('home.tour') }}">Featured</a>
                                 <span class="ratting"><i class="fa-sharp fa-solid fa-star"></i><span>4.8</span></span>
                             </div>
-                            <h2 class="box-title">{{ $service->title }}</h2>
+                            <h2 class="box-title">{{ $service->title }} Overview</h2>
                             <p class="box-text mb-30">{!! $service->description !!}</p>
                             <div class="service-inner-img mb-40"><img src="{{ asset('storage/' . $service->banner_footer_image) }}" alt=""></div>
                             <h2 class="box-title">Highlights</h2>

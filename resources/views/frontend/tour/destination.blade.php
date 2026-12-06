@@ -11,11 +11,11 @@
 <div class="breadcumb-wrapper " {!! breadcrumbBgAttrs(!empty($destination->page_bg_image) ? asset('storage/' . $destination->page_bg_image) : getImageByType(request()->segment(1), $setting ?? null), $setting ?? null) !!}>
         <div class="container">
             <div class="breadcumb-content">
-                <h1 class="breadcumb-title">{{ $destination->title }} Tours</h1>
+                <h1 class="breadcumb-title">{{ $destination->name }} Tours</h1>
                 <ul class="breadcumb-menu">
                     <li><a href="{{ route('home')}}">Home</a></li>
                     <li><a href="{{ route('destinations.index') }}">Destinations</a></li>
-                    <li><a href="{{ route('destination.details',$destination->slug) }}">{{ $destination->title }}</a></li>
+                    <li><a href="{{ route('destination.details',$destination->slug) }}">{{ $destination->name }}</a></li>
                     <li>Tours</li>
                 </ul>
             </div>

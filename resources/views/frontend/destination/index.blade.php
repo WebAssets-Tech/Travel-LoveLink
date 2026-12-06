@@ -23,13 +23,14 @@ Product Area
 ==============================-->
     <section style="padding:40px 0;" class="destinations-top">
         <div class="container">
+            <h1 class="fw-bold mb-3" style="font-size: 28px; color: #072355;">Explore Holiday Destinations</h1>
             <div class="th-sort-bar">
                 <div class="row justify-content-between align-items-center">
                     <div class="col-md-4">
-                        <div class="search-form-area" method="GET" action="{{ route('destination.index') }}">
-                            <form class="search-form">
-                                <input type="text" name="search" placeholder="Search" value="{{ $search }}">
-                                <button type="submit"><i class="fa-light fa-magnifying-glass"></i></button>
+                        <div class="search-form-area">
+                            <form class="search-form" method="GET" action="{{ route('destinations.index') }}">
+                                <input type="text" name="search" placeholder="Search destinations..." value="{{ $search }}">
+                                <button type="submit" aria-label="Search destinations"><i class="fa-light fa-magnifying-glass"></i></button>
                             </form>
                         </div>
                     </div>

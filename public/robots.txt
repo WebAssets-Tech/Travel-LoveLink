@@ -6,13 +6,15 @@ Disallow: /marina
 Disallow: /marina/
 Disallow: /login
 Disallow: /register
+Disallow: /payments/thank-you
 Disallow: /*?*orderby=
 Disallow: /*?*page=
 Disallow: /api/
 
 # Allow core render assets
-Allow: /webassets/css/style.css
-Allow: /webassets/js/main.js
+Allow: /webassets/css/
+Allow: /webassets/js/
+Allow: /webassets/img/
 
 # Block aggressive AI scrapers
 User-agent: GPTBot
@@ -26,5 +28,5 @@ Disallow: /
 
 Crawl-delay: 1
 
-# Master XML Sitemap (Update with your live domain, e.g. https://yourdomain.com/sitemap.xml)
-Sitemap: /sitemap.xml
+# Master XML Sitemap Index
+Sitemap: https://www.lovelinktours.com/sitemap.xml

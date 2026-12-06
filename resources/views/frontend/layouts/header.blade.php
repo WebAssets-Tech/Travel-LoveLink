@@ -88,8 +88,10 @@
                             loading="lazy" decoding="async">
                     </div>
                     <div class="details">
-                        <p><a href="tel:{{ $setting->phone }}" class="info-box_link">{{ $setting->phone }}</a></p>
-                        <p><a href="tel:{{ $setting->phone1 }}" class="info-box_link">{{ $setting->phone1 }}</a></p>
+                        <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $setting->phone) }}" class="info-box_link">{{ $setting->phone }}</a></p>
+                        @if(!empty($setting->phone1))
+                        <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $setting->phone1) }}" class="info-box_link">{{ $setting->phone1 }}</a></p>
+                        @endif
                     </div>
                 </div>
                 <div class="info-box_text">

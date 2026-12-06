@@ -46,9 +46,9 @@
                         <div class="kz-about-page-imgoverlay"></div>
                     </div>
 
-                    <!-- Floating 14+ Years Badge -->
+                    <!-- Floating 15+ Years Badge -->
                     <div class="kz-about-page-badge">
-                        <span class="kz-badge-number">14+</span>
+                        <span class="kz-badge-number">15+</span>
                         <span class="kz-badge-text">Years Of Excellence</span>
                     </div>
 

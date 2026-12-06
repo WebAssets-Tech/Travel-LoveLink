@@ -95,7 +95,7 @@
                                 <a href="{{ route('tourcategory.index') }}" class="btn btn-sm btn-light">Edit</a>
                             </li>
                             <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                                <span><strong>Pages &amp; Policies</strong> <small class="text-muted d-block">Trains, Flights, Gandola, Terms &amp; Privacy</small></span>
+                                <span><strong>Pages &amp; Policies</strong> <small class="text-muted d-block">Trains, Flights, Gondola, Terms &amp; Privacy</small></span>
                                 <a href="{{ route('page.index') }}" class="btn btn-sm btn-light">Edit</a>
                             </li>
                         </ul>

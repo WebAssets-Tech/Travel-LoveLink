@@ -27,7 +27,7 @@
                                     <div class="card-body">
                                         <div class="row mb-2 align-items-center">
                                             <div class="col-sm-7">
-                                                <p class="text-muted mb-0">Manages service landing pages (Trains, Flights, Gandola, Helicopter, etc.) and legal pages (Privacy Policy, Terms).</p>
+                                                <p class="text-muted mb-0">Manages service landing pages (Trains, Flights, Gondola, Helicopter, etc.) and legal pages (Privacy Policy, Terms).</p>
                                             </div>
                                             @canany(['create-page', 'create-blog'])
                                             <div class="col-sm-5">

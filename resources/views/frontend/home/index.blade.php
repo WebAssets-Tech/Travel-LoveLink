@@ -36,6 +36,7 @@
 Hero Area (Slider kept untouched)
 ==============================-->
 <div class="th-hero-wrapper hero-1" id="hero">
+<h1 class="visually-hidden">Lovelink Tour &amp; Travels — Kashmir, Shimla Manali &amp; Ladakh Tours</h1>
 
     <div class="swiper th-slider hero-slider-1" id="heroSlide1"
         data-slider-options='{"speed":1200,"autoplay":{"delay":5500,"disableOnInteraction":false},"loop":true,"watchSlidesProgress":true,"grabCursor":true}'>

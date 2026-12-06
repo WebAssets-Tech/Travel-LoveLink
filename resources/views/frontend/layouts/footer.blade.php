@@ -48,7 +48,7 @@
                                 <span class="kz-pill-icon"><i class="fas fa-phone-alt"></i></span>
                                 <div class="kz-pill-info">
                                     <span class="kz-pill-tag d-none d-md-inline">Always Active &bull; 24/7</span>
-                                    <a href="tel:{{ $setting->phone }}" class="kz-pill-phone">{{ $setting->phone }}</a>
+                                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $setting->phone) }}" class="kz-pill-phone">{{ $setting->phone }}</a>
                                 </div>
                             </div>
                             <button type="button" class="kz-pill-inquire-btn" data-bs-toggle="modal" data-bs-target="#globalContactModal">
@@ -79,7 +79,7 @@
                                 @if($setting->phone1)
                                 <div class="office-contact-item">
                                     <i class="fas fa-phone-alt office-icon text-gold"></i>
-                                    <a href="tel:{{ $setting->phone1 }}" class="contact-link">{{ $setting->phone1 }}</a>
+                                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $setting->phone1) }}" class="contact-link">{{ $setting->phone1 }}</a>
                                 </div>
                                 @endif
                                 @if($setting->email)

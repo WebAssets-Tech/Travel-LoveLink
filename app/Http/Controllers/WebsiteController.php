@@ -588,9 +588,19 @@ class WebsiteController extends Controller
         $allTags = Blog::pluck('tags')->toArray();
         $tagArray = [];
         foreach ($allTags as $tags) {
-            $tagArray = array_merge($tagArray, explode(',', $tags));
+            $parsed = is_array($tags)
+                ? $tags
+                : explode(',', (string) $tags);
+            foreach ($parsed as $tagItem) {
+                if (is_string($tagItem)) {
+                    $clean = trim($tagItem);
+                    if ($clean !== '') {
+                        $tagArray[] = $clean;
+                    }
+                }
+            }
         }
-        $uniqueTags = array_slice(array_unique($tagArray), 0, 10);
+        $uniqueTags = array_slice(array_values(array_unique($tagArray)), 0, 10);
 
         $categories = Blog::where('status', 1)->select('category', DB::raw('COUNT(*) as count'))->groupBy('category')->get();
         $blogs = $query->paginate(9);
@@ -957,9 +967,19 @@ class WebsiteController extends Controller
         $allTags = Blog::pluck('tags')->toArray();
         $tagArray = [];
         foreach ($allTags as $tags) {
-            $tagArray = array_merge($tagArray, explode(',', $tags));
+            $parsed = is_array($tags)
+                ? $tags
+                : explode(',', (string) $tags);
+            foreach ($parsed as $tagItem) {
+                if (is_string($tagItem)) {
+                    $clean = trim($tagItem);
+                    if ($clean !== '') {
+                        $tagArray[] = $clean;
+                    }
+                }
+            }
         }
-        $uniqueTags = array_slice(array_unique($tagArray), 0, 10);
+        $uniqueTags = array_slice(array_values(array_unique($tagArray)), 0, 10);
         $categories = Blog::where('status', 1)->select('category', DB::raw('COUNT(*) as count'))->groupBy('category')->get();
         return view('frontend.blog.details', compact('blog', 'recentBlogs', 'uniqueTags', 'categories'));
     }

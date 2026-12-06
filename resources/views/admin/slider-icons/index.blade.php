@@ -26,7 +26,7 @@
                     <div class="card-body">
                         <div class="row mb-2 align-items-center">
                             <div class="col-sm-7">
-                                <p class="text-muted mb-0">Controls the floating header icon menu bar (Packages, Hotels, Cabs, Trains, Flights, Adventure, Gandola, Helicopter).</p>
+                                <p class="text-muted mb-0">Controls the floating header icon menu bar (Packages, Hotels, Cabs, Trains, Flights, Adventure, Gondola, Helicopter).</p>
                             </div>
                             @canany(['create-slider-icon', 'create-slidericon', 'create-blog'])
                             <div class="col-sm-5">

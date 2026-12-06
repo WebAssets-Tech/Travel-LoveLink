@@ -21,7 +21,7 @@
 
                     <div class="page-content">
                         <div class="page-meta mt-35 mb-25">
-                            <a class="page-tag kz-dest-location-badge" href="{{ url('destinations.index', ['search' => $destination->location]) }}">
+                            <a class="page-tag kz-dest-location-badge" href="{{ route('destinations.index', ['search' => $destination->location]) }}">
                                 <i class="fa-solid fa-location-dot me-1"></i> {{ $destination->location }}
                             </a>
                             <span class="ratting d-none">
@@ -33,7 +33,7 @@
                         <p class="text-muted mb-3 hotel-desc fs-6">{!! $destination->short_description !!}</p>
                         @endif
 
-                        <h2 class="box-title">{{ $destination->name }}</h2>
+                        <h1 class="box-title">{{ $destination->name }}</h1>
                         
                         <div class="blog-text mb-30">
                             {!! $destination->description !!}
