@@ -40,7 +40,7 @@ class State extends Model
 
     public function getGalleryArrayAttribute()
     {
-        return json_decode($this->gallery, true) ?? [];
+        return \App\Support\GalleryHelper::normalizeList($this->gallery);
     }
 
     public function tours()

@@ -30,6 +30,10 @@ class UpdateDestinationRequest extends FormRequest
             'page_bg_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'banner_footer_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'additional_images' => 'nullable|array',
+            'additional_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
+            'delete_images' => 'nullable|array',
+            'delete_images.*' => 'nullable|string',
         ];
     }
 }

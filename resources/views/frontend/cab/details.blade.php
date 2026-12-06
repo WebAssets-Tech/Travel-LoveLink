@@ -16,14 +16,9 @@
     if (!empty($cab->banner_image) && $cab->banner_image !== $cab->image) {
         $allGalleryImages[] = $cab->banner_image;
     }
-    if (!empty($cab->footer_gallery)) {
-        $footerImgs = is_array($cab->footer_gallery) ? $cab->footer_gallery : json_decode($cab->footer_gallery, true);
-        if (is_array($footerImgs)) {
-            foreach ($footerImgs as $fImg) {
-                if (!empty($fImg) && !in_array($fImg, $allGalleryImages)) {
-                    $allGalleryImages[] = $fImg;
-                }
-            }
+    foreach (\App\Support\GalleryHelper::normalizeList($cab->footer_gallery) as $fImg) {
+        if (!in_array($fImg, $allGalleryImages)) {
+            $allGalleryImages[] = $fImg;
         }
     }
     $mainFeatureImage = !empty($allGalleryImages) ? $allGalleryImages[0] : null;

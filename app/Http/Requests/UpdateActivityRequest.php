@@ -35,7 +35,9 @@ class UpdateActivityRequest extends FormRequest
             'page_bg_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'additional_images' => 'nullable|array',
-            'additional_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'additional_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:4096',
+            'delete_images' => 'nullable|array',
+            'delete_images.*' => 'nullable|string',
         ];
     }
 }

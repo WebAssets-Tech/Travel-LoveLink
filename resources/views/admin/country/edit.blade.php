@@ -88,20 +88,18 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label">Gallery</label>
-                                <div class="d-flex flex-wrap gap-3 mb-2">
-                                    @forelse($country->gallery_array as $img)
-                                        <div class="position-relative" style="width:90px;">
-                                            <img src="{{ asset('storage/' . $img) }}" width="90" height="90" class="rounded" style="object-fit:cover;">
-                                            <div class="form-check mt-1">
-                                                <input type="checkbox" class="form-check-input" name="delete_images[]" value="{{ $img }}" id="del_{{ $loop->index }}">
-                                                <label class="form-check-label small text-danger" for="del_{{ $loop->index }}">Delete</label>
-                                            </div>
-                                        </div>
-                                    @empty
-                                        <span class="text-muted">No gallery images yet.</span>
-                                    @endforelse
-                                </div>
+                                @if(!empty($country->gallery_array))
+                                    @include('admin.partials.existing-gallery', [
+                                        'model' => 'country',
+                                        'record' => $country,
+                                        'column' => 'gallery',
+                                        'images' => $country->gallery_array,
+                                        'label' => 'Gallery',
+                                    ])
+                                @else
+                                    <label class="form-label d-block">Gallery</label>
+                                    <span class="text-muted d-block mb-2">No gallery images yet.</span>
+                                @endif
                                 <label class="form-label">Add More Gallery Images</label>
                                 <input type="file" name="additional_images[]" class="form-control @error('additional_images.*') is-invalid @enderror" accept="image/*" multiple>
                                 @error('additional_images.*') <div class="invalid-feedback">{{ $message }}</div> @enderror

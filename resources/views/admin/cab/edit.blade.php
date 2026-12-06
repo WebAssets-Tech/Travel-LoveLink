@@ -134,19 +134,12 @@
                                                     </div>
                                                 </div> 
                                          
-                                         @if(!empty($cab->footer_gallery))
-                                                    <div class="mb-3">
-                                                        <label class="form-label">Existing Images</label>
-                                                        <div class="row">
-                                                            @foreach(json_decode($cab->footer_gallery) as $image)
-                                                                <div class="col-md-2">
-                                                                    <img src="{{ asset('storage/' . $image) }}" class="img-thumbnail" width="100">
-                                                                    <input type="checkbox" name="delete_images[]" value="{{ $image }}"> Delete
-                                                                </div>
-                                                            @endforeach
-                                                        </div>
-                                                    </div>
-                                                @endif
+                                         @include('admin.partials.existing-gallery', [
+                                             'model' => 'cab',
+                                             'record' => $cab,
+                                             'column' => 'footer_gallery',
+                                             'label' => 'Existing Images',
+                                         ])
                                     </div>
                                 
                                     <div class="card">

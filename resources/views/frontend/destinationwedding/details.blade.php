@@ -53,11 +53,14 @@ tour Area
                                 </ul>
                             </div>
                         </div>
-                        @if(!empty($destinationwedding->gallery))
+                        @php
+                            $weddingGallery = \App\Support\GalleryHelper::normalizeList($destinationwedding->gallery);
+                        @endphp
+                        @if(!empty($weddingGallery))
                         <div class="destination-gallery-wrapper">
                             <h3 class="page-title mt-30 mb-30">From our gallery</h3>
                             <div class="row gy-4 gallery-row filter-active">
-                                @foreach(json_decode($destinationwedding->gallery) as $image)
+                                @foreach($weddingGallery as $image)
                                 <div class="col-xxl-auto filter-item">
                                     <div class="gallery-box style3">
                                         <div class="gallery-img global-img">

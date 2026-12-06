@@ -253,19 +253,12 @@
                                                     </div>
                                                 </div> 
                                                 
-                                                @if(!empty($tour->footer_gallery))
-                                                    <div class="mb-3">
-                                                        <label class="form-label">Existing Images</label>
-                                                        <div class="row">
-                                                            @foreach(json_decode($tour->footer_gallery) as $image)
-                                                                <div class="col-md-2">
-                                                                    <img src="{{ asset('storage/' . $image) }}" class="img-thumbnail" width="100">
-                                                                    <input type="checkbox" name="delete_images[]" value="{{ $image }}"> Delete
-                                                                </div>
-                                                            @endforeach
-                                                        </div>
-                                                    </div>
-                                                @endif
+                                                @include('admin.partials.existing-gallery', [
+                                                    'model' => 'tour',
+                                                    'record' => $tour,
+                                                    'column' => 'footer_gallery',
+                                                    'label' => 'Existing Images',
+                                                ])
                                             </div> 
                                             
                                             <div class="row"> 
@@ -347,7 +340,7 @@
                                                 <div id="itinerary-container">
                                                 @if(old('itinerary',$tour->itinerary))
                                                 @php
-                                                    $itineraries = is_array(old('itinerary',$tour->itinerary)) ? old('itinerary',$tour->itinerary) : json_decode(old('itinerary',$tour->itinerary), true);
+                                                    $itineraries = \App\Support\GalleryHelper::normalizeArray(old('itinerary', $tour->itinerary));
                                                 @endphp
 
                                                 @foreach($itineraries as $key => $itinerary)

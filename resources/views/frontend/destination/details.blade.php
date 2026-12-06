@@ -56,7 +56,7 @@
 
                     @if(!empty($destination->gallery))
                         @php
-                            $galleryImages = is_string($destination->gallery) ? json_decode($destination->gallery, true) : (is_array($destination->gallery) ? $destination->gallery : []);
+                            $galleryImages = \App\Support\GalleryHelper::normalizeList($destination->gallery);
                         @endphp
                         @if(!empty($galleryImages))
                         <div class="destination-gallery-wrapper mt-40 pt-30 border-top">

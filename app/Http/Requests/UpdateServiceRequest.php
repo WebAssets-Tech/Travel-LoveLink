@@ -32,7 +32,9 @@ class UpdateServiceRequest extends FormRequest
             'meta_keywords'     => 'nullable|string|max:255',
             'meta_description'  => 'nullable|string|max:255',
             'additional_images' => 'nullable|array',
-            'additional_images.*' => 'file|image|max:2048', // Each must be an image file under 2MB
+            'additional_images.*' => 'file|image|max:4096', // Each must be an image file under 4MB
+            'delete_images' => 'nullable|array',
+            'delete_images.*' => 'nullable|string',
             'image'             => 'nullable|file|image|max:2048',
             'page_bg_image'     => 'nullable|file|image|max:2048',
             'banner_image'      => 'nullable|file|image|max:2048',

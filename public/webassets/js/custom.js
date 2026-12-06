@@ -555,6 +555,8 @@ document.querySelectorAll('[data-offices-toggle]').forEach(function (toggle) {
                 grabCursor: true,
                 simulateTouch: true,
                 touchReleaseOnEdges: true,
+                threshold: 14,
+                touchStartPreventDefault: false,
                 preventClicks: true,
                 preventClicksPropagation: false,
                 mousewheel: false,
@@ -695,6 +697,8 @@ document.querySelectorAll('[data-offices-toggle]').forEach(function (toggle) {
         var commonSwiperOptions = {
             simulateTouch: true,
             touchReleaseOnEdges: true,
+            threshold: 14,
+            touchStartPreventDefault: false,
             preventClicks: true,
             preventClicksPropagation: false,
             mousewheel: false
@@ -1027,6 +1031,8 @@ document.querySelectorAll('[data-offices-toggle]').forEach(function (toggle) {
                 grabCursor: true,
                 simulateTouch: true,
                 touchReleaseOnEdges: true,
+                threshold: 14,
+                touchStartPreventDefault: false,
                 preventClicks: true,
                 preventClicksPropagation: false,
                 mousewheel: false,

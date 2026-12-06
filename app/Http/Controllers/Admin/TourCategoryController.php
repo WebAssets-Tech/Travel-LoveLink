@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TourCategory;
 use App\Http\Requests\StoreTourCategoryRequest;
 use App\Http\Requests\UpdateTourCategoryRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -58,11 +59,12 @@ class TourCategoryController extends Controller
             }
         }
         if ($request->hasFile('additional_images')) {
-            $additionalImages = [];
-            foreach ($request->file('additional_images') as $file) {
-                $additionalImages[] = $file->store('tourcategorygallery', 'public');
-            }
-            $data['gallery'] = json_encode($additionalImages);
+            $data['gallery'] = GalleryHelper::sync(
+                null,
+                [],
+                $request->file('additional_images', []),
+                'tourcategorygallery'
+            );
         }
         TourCategory::create($data); 
 
@@ -98,23 +100,13 @@ class TourCategoryController extends Controller
                 $data[$image] = $request->file($image)->store('tourcategory', 'public');
             }
         }
-            $existingImages = json_decode($tourcategory->gallery, true) ?? [];
- 
-            if ($request->has('delete_images')) {
-                foreach ($request->delete_images as $deleteImage) {
-                    \Storage::disk('public')->delete($deleteImage);
-                    $existingImages = array_diff($existingImages, [$deleteImage]); // Remove from array
-                }
-            }
-
-            // Add new images
-            if ($request->hasFile('additional_images')) {
-                foreach ($request->file('additional_images') as $file) {
-                    $existingImages[] = $file->store('tourcategorygallery', 'public');
-                }
-            }
-
-            $data['gallery'] = json_encode(array_values($existingImages));
+        $data['gallery'] = GalleryHelper::sync(
+            $tourcategory->gallery,
+            $request->input('delete_images', []),
+            $request->file('additional_images', []),
+            'tourcategorygallery'
+        );
+        unset($data['additional_images'], $data['delete_images']);
 
         $tourcategory->update($data);
 
@@ -133,19 +125,7 @@ class TourCategoryController extends Controller
                 \Storage::disk('public')->delete($tourcategory->$image);
             }
         }
-        if (!empty($tourcategory->gallery)) { 
-            $galleryImages = json_decode($tourcategory->gallery, true);  
-            
-            if (is_array($galleryImages)) {
-                foreach ($galleryImages as $galleryImage) {
-                    $galleryImage = str_replace('\\/', '/', $galleryImage);  
-    
-                    if (Storage::disk('public')->exists($galleryImage)) {
-                        Storage::disk('public')->delete($galleryImage);
-                    }
-                }
-            }
-        }
+        GalleryHelper::deleteAll($tourcategory->gallery);
     
         $tourcategory->delete();
 

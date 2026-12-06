@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Cab;
 use App\Http\Requests\StoreCabRequest;
 use App\Http\Requests\UpdateCabRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -67,9 +68,13 @@ class CabController extends Controller
             $data['gallery'] = json_encode($additionalImages);
         }
 
-         $data['footer_gallery'] = collect($request->file('footer_images', []))
-            ->map(fn($file) => $file->store('cab/footergallery', 'public'))
-            ->toJson();
+        $data['footer_gallery'] = GalleryHelper::sync(
+            null,
+            [],
+            $request->file('footer_images', []),
+            'cab/footergallery',
+            true
+        );
         Cab::create($data); 
 
         return redirect()->back() 
@@ -106,15 +111,14 @@ class CabController extends Controller
                 $data[$image] = $request->file($image)->store('cab', 'public');
             }
         } 
-          $existingFooterImages = json_decode($cab->footer_gallery, true) ?? [];
-
-        if ($request->hasFile('footer_images')) {
-            foreach ($request->file('footer_images') as $file) {
-                $existingFooterImages[] = $file->store('cab/footergallery', 'public');
-            }
-        }
-    
-        $data['footer_gallery'] = json_encode(array_values($existingFooterImages));
+        $data['footer_gallery'] = GalleryHelper::sync(
+            $cab->footer_gallery,
+            $request->input('delete_images', []),
+            $request->file('footer_images', []),
+            'cab/footergallery',
+            true
+        );
+        unset($data['footer_images'], $data['delete_images']);
         $cab->update($data);
 
         return redirect()->back()->withSuccess('Cab  updated successfully.');
@@ -133,6 +137,7 @@ class CabController extends Controller
             }
         } 
     
+        GalleryHelper::deleteAll($cab->footer_gallery);
         $cab->delete();
 
         return redirect()->route('cab.index')

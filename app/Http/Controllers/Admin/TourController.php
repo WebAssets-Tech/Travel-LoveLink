@@ -10,6 +10,7 @@ use App\Models\Destination;
 use App\Models\Activity;
 use App\Http\Requests\StoreTourRequest;
 use App\Http\Requests\UpdateTourRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -64,18 +65,22 @@ class TourController extends Controller
                 $data[$image] = $request->file($image)->store('tour', 'public');
             }
         } 
-        /*
-        $data['gallery'] = collect($request->file('additional_images', []))
-            ->map(fn($file) => $file->store('tour/gallery', 'public'))
-            ->toJson();
-            */
-
-        $data['footer_gallery'] = collect($request->file('footer_images', []))
-            ->map(fn($file) => $file->store('tour/footergallery', 'public'))
-            ->toJson();
+        $data['gallery'] = GalleryHelper::sync(
+            null,
+            [],
+            $request->file('additional_images', []),
+            'tour/gallery'
+        );
+        $data['footer_gallery'] = GalleryHelper::sync(
+            null,
+            [],
+            $request->file('footer_images', []),
+            'tour/footergallery'
+        );
         if ($request->has('itinerary')) {
-            $data['itinerary'] = json_encode($request->input('itinerary'));
+            $data['itinerary'] = GalleryHelper::normalizeArray($request->input('itinerary'));
         }
+        unset($data['additional_images'], $data['footer_images']);
         if (empty($data['venue_date'])) {
             $data['venue_date'] = now()->format('Y-m-d');
         }
@@ -136,52 +141,28 @@ class TourController extends Controller
                 $data[$image] = $request->file($image)->store('tour', 'public');
             }
         } 
-       /*
-        $existingImages = json_decode($tour->gallery, true) ?? [];
+        $deleteImages = $request->input('delete_images', []);
 
-        if ($request->has('delete_images')) {
-            foreach ($request->delete_images as $deleteImage) {
-                Storage::disk('public')->delete($deleteImage);
-                $existingImages = array_diff($existingImages, [$deleteImage]); // Remove from array
-            }
+        if (!empty($tour->gallery) || $request->hasFile('additional_images')) {
+            $data['gallery'] = GalleryHelper::sync(
+                $tour->gallery,
+                $deleteImages,
+                $request->file('additional_images', []),
+                'tour/gallery'
+            );
         }
-    
-        if ($request->hasFile('additional_images')) {
-            foreach ($request->file('additional_images') as $file) {
-                $existingImages[] = $file->store('tour/gallery', 'public');
-            }
-        }
-        $data['gallery'] = json_encode(array_values($existingImages));
-        */
-    
-        // Handle footer gallery images
-        $existingFooterImages = json_decode($tour->footer_gallery, true) ?? [];
-    
-        
-        if ($request->has('delete_images')) {
-            foreach ($request->delete_images as $deleteFooterImage) {
-                if (Storage::disk('public')->exists($deleteFooterImage)) {
-                    Storage::disk('public')->delete($deleteFooterImage);
-                } else {
-                    //Log::warning("File not found: $deleteFooterImage");
-                }
-        
-                // Also remove it from the saved footer_gallery array, if you're updating the model
-                $existingFooterImages = array_diff($existingFooterImages, [$deleteFooterImage]);
-            }
-        }
-    
-        if ($request->hasFile('footer_images')) {
-            foreach ($request->file('footer_images') as $file) {
-                $existingFooterImages[] = $file->store('tour/footergallery', 'public');
-            }
-        }
-    
-        $data['footer_gallery'] = json_encode(array_values($existingFooterImages));
-    
+
+        $data['footer_gallery'] = GalleryHelper::sync(
+            $tour->footer_gallery,
+            $deleteImages,
+            $request->file('footer_images', []),
+            'tour/footergallery'
+        );
+
         if ($request->has('itinerary')) {
-            $data['itinerary'] = json_encode($request->input('itinerary'));
+            $data['itinerary'] = GalleryHelper::normalizeArray($request->input('itinerary'));
         }
+        unset($data['additional_images'], $data['footer_images'], $data['delete_images']);
         if (empty($data['venue_date']) && !empty($tour->venue_date)) {
             $data['venue_date'] = $tour->venue_date;
         } elseif (empty($data['venue_date'])) {
@@ -211,34 +192,8 @@ class TourController extends Controller
                 \Storage::disk('public')->delete($tour->$image);
             }
         } 
-        /*
-        if (!empty($tour->gallery)) { 
-            $galleryImages = json_decode($tour->gallery, true);  
-            
-            if (is_array($galleryImages)) {
-                foreach ($galleryImages as $galleryImage) {
-                    $galleryImage = str_replace('\\/', '/', $galleryImage);  
-    
-                    if (Storage::disk('public')->exists($galleryImage)) {
-                        Storage::disk('public')->delete($galleryImage);
-                    }
-                }
-            }
-        }
-        */
-        if (!empty($tour->footer_gallery)) { 
-            $footer_gallerygalleryImages = json_decode($tour->footer_gallery, true);  
-            
-            if (is_array($footer_gallerygalleryImages)) {
-                foreach ($footer_gallerygalleryImages as $galleryImage) {
-                    $galleryImage = str_replace('\\/', '/', $galleryImage);  
-    
-                    if (Storage::disk('public')->exists($galleryImage)) {
-                        Storage::disk('public')->delete($galleryImage);
-                    }
-                }
-            }
-        }
+        GalleryHelper::deleteAll($tour->gallery);
+        GalleryHelper::deleteAll($tour->footer_gallery);
     
         $tour->delete();
         \Illuminate\Support\Facades\Cache::forget('homepage_curated_data');

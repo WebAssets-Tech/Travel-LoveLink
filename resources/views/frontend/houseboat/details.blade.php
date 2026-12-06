@@ -8,15 +8,7 @@
 @section('content')
 
 @php
-    $houseboatGallery = [];
-    if (!empty($houseboat->gallery)) {
-        if (is_array($houseboat->gallery)) {
-            $houseboatGallery = $houseboat->gallery;
-        } else {
-            $decoded = json_decode($houseboat->gallery, true);
-            $houseboatGallery = is_array($decoded) ? $decoded : [];
-        }
-    }
+    $houseboatGallery = \App\Support\GalleryHelper::normalizeList($houseboat->gallery);
 
     $houseboatHighlights = [];
     if (!empty($houseboat->highlights)) {

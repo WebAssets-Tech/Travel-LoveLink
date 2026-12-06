@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Hotel;
 use App\Http\Requests\StoreHotelRequest;
 use App\Http\Requests\UpdateHotelRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -57,11 +58,12 @@ class HotelController extends Controller
             }
         }
         if ($request->hasFile('additional_images')) {
-            $additionalImages = [];
-            foreach ($request->file('additional_images') as $file) {
-                $additionalImages[] = $file->store('hotel/gallery', 'public');
-            }
-            $data['gallery'] = json_encode($additionalImages);
+            $data['gallery'] = GalleryHelper::sync(
+                null,
+                [],
+                $request->file('additional_images', []),
+                'hotel/gallery'
+            );
         }
         Hotel::create($data); 
 
@@ -96,23 +98,13 @@ class HotelController extends Controller
                 $data[$image] = $request->file($image)->store('hotel', 'public');
             }
         }
-    $existingImages = is_string($hotel->gallery) ? json_decode($hotel->gallery, true) : ($hotel->gallery ?? []);
- 
-            if ($request->has('delete_images')) {
-                foreach ($request->delete_images as $deleteImage) {
-                    \Storage::disk('public')->delete($deleteImage);
-                    $existingImages = array_diff($existingImages, [$deleteImage]); // Remove from array
-                }
-            }
-
-            // Add new images
-            if ($request->hasFile('additional_images')) {
-                foreach ($request->file('additional_images') as $file) {
-                    $existingImages[] = $file->store('hotel/gallery', 'public');
-                }
-            }
-
-            $data['gallery'] = json_encode(array_values($existingImages));
+        $data['gallery'] = GalleryHelper::sync(
+            $hotel->gallery,
+            $request->input('delete_images', []),
+            $request->file('additional_images', []),
+            'hotel/gallery'
+        );
+        unset($data['additional_images'], $data['delete_images']);
 
         $hotel->update($data);
 
@@ -131,19 +123,7 @@ class HotelController extends Controller
                 \Storage::disk('public')->delete($hotel->$image);
             }
         }
-        if (!empty($hotel->gallery)) { 
-            $galleryImages = json_decode($hotel->gallery, true);  
-            
-            if (is_array($galleryImages)) {
-                foreach ($galleryImages as $galleryImage) {
-                    $galleryImage = str_replace('\\/', '/', $galleryImage);  
-    
-                    if (Storage::disk('public')->exists($galleryImage)) {
-                        Storage::disk('public')->delete($galleryImage);
-                    }
-                }
-            }
-        }
+        GalleryHelper::deleteAll($hotel->gallery);
     
         $hotel->delete();
 

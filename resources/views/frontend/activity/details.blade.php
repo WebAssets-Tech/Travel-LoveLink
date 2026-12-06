@@ -35,15 +35,13 @@ tour Area
                                         </div>
                                     </div>
                                     
-                                    @if(!empty($activity->gallery))
-                                        @foreach(json_decode($activity->gallery) as $image)
+                                    @foreach(\App\Support\GalleryHelper::normalizeList($activity->gallery) as $image)
                                         <div class="swiper-slide">
                                             <div class="tour-slider-img">
                                                 <img src="{{ asset('storage/' . $image) }}" alt="img">
                                             </div>
                                         </div>
-                                        @endforeach
-                                    @endif 
+                                    @endforeach
                                 </div>
                             </div>
                             <div class="swiper th-slider tour-thumb-slider" data-slider-options='{"effect":"slide","loop":true,"breakpoints":{"0":{"slidesPerView":2},"576":{"slidesPerView":"2"},"768":{"slidesPerView":"3"},"992":{"slidesPerView":"3"},"1200":{"slidesPerView":"3"}},"autoplayDisableOnInteraction":"true"}'>
@@ -54,15 +52,13 @@ tour Area
                                         </div>
                                     </div>
                                     
-                                    @if(!empty($activity->gallery))
-                                        @foreach(json_decode($activity->gallery) as $image)
+                                    @foreach(\App\Support\GalleryHelper::normalizeList($activity->gallery) as $image)
                                         <div class="swiper-slide">
                                             <div class="tour-slider-img">
                                                 <img src="{{ asset('storage/' . $image) }}" alt="img">
                                             </div>
                                         </div>
-                                        @endforeach
-                                    @endif  
+                                    @endforeach
                                 </div>
                             </div>
 

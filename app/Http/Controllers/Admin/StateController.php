@@ -6,6 +6,7 @@ use App\Models\State;
 use App\Models\Country;
 use App\Http\Requests\StoreStateRequest;
 use App\Http\Requests\UpdateStateRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -80,22 +81,14 @@ class StateController extends Controller
             }
         }
 
-        $existingImages = json_decode($state->gallery, true) ?? [];
-
-        if ($request->has('delete_images')) {
-            foreach ($request->delete_images as $deleteImage) {
-                Storage::disk('public')->delete($deleteImage);
-                $existingImages = array_diff($existingImages, [$deleteImage]);
-            }
-        }
-
-        if ($request->hasFile('additional_images')) {
-            foreach ($request->file('additional_images') as $file) {
-                $existingImages[] = $file->store('stategallery', 'public');
-            }
-        }
-
-        $data['gallery'] = json_encode(array_values($existingImages));
+        $data['gallery'] = GalleryHelper::sync(
+            $state->gallery,
+            $request->input('delete_images', []),
+            $request->file('additional_images', []),
+            'stategallery',
+            true
+        );
+        unset($data['additional_images'], $data['delete_images']);
 
         $state->update($data);
         Cache::forget('homepage_curated_data');
@@ -113,19 +106,7 @@ class StateController extends Controller
             }
         }
 
-        if (!empty($state->gallery)) {
-            $galleryImages = json_decode($state->gallery, true);
-
-            if (is_array($galleryImages)) {
-                foreach ($galleryImages as $galleryImage) {
-                    $galleryImage = str_replace('\\/', '/', $galleryImage);
-
-                    if (Storage::disk('public')->exists($galleryImage)) {
-                        Storage::disk('public')->delete($galleryImage);
-                    }
-                }
-            }
-        }
+        GalleryHelper::deleteAll($state->gallery);
 
         $state->delete();
         Cache::forget('homepage_curated_data');

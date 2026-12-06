@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Country;
 use App\Http\Requests\StoreCountryRequest;
 use App\Http\Requests\UpdateCountryRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -77,22 +78,14 @@ class CountryController extends Controller
             }
         }
 
-        $existingImages = json_decode($country->gallery, true) ?? [];
-
-        if ($request->has('delete_images')) {
-            foreach ($request->delete_images as $deleteImage) {
-                Storage::disk('public')->delete($deleteImage);
-                $existingImages = array_diff($existingImages, [$deleteImage]);
-            }
-        }
-
-        if ($request->hasFile('additional_images')) {
-            foreach ($request->file('additional_images') as $file) {
-                $existingImages[] = $file->store('countrygallery', 'public');
-            }
-        }
-
-        $data['gallery'] = json_encode(array_values($existingImages));
+        $data['gallery'] = GalleryHelper::sync(
+            $country->gallery,
+            $request->input('delete_images', []),
+            $request->file('additional_images', []),
+            'countrygallery',
+            true
+        );
+        unset($data['additional_images'], $data['delete_images']);
 
         $country->update($data);
         Cache::forget('homepage_curated_data');
@@ -110,19 +103,7 @@ class CountryController extends Controller
             }
         }
 
-        if (!empty($country->gallery)) {
-            $galleryImages = json_decode($country->gallery, true);
-
-            if (is_array($galleryImages)) {
-                foreach ($galleryImages as $galleryImage) {
-                    $galleryImage = str_replace('\\/', '/', $galleryImage);
-
-                    if (Storage::disk('public')->exists($galleryImage)) {
-                        Storage::disk('public')->delete($galleryImage);
-                    }
-                }
-            }
-        }
+        GalleryHelper::deleteAll($country->gallery);
 
         $country->delete();
         Cache::forget('homepage_curated_data');

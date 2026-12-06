@@ -28616,7 +28616,11 @@ html.lenis-scrolling .kz-gallery-card {
 }
 
 .kz-cat-img-wrap {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
   position: relative;
+  z-index: 2;
   height: 220px;
   border-radius: 16px;
   overflow: hidden;
@@ -28680,6 +28684,9 @@ html.lenis-scrolling .kz-gallery-card {
 }
 
 .kz-cat-title a {
+  display: block;
+  position: relative;
+  z-index: 2;
   color: var(--kz-blue);
   text-decoration: none;
   transition: color 0.25s ease;
@@ -28977,7 +28984,11 @@ html.lenis-scrolling .kz-gallery-card {
 }
 
 .kz-glass-img-wrap {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
   position: relative;
+  z-index: 2;
   height: 220px;
   border-radius: 18px;
   overflow: hidden;
@@ -28989,7 +29000,16 @@ html.lenis-scrolling .kz-gallery-card {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
   transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 991.98px) {
+  .kz-glass-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(10, 48, 114, 0.72) !important;
+  }
 }
 
 .kz-glass-card:hover .kz-glass-img {

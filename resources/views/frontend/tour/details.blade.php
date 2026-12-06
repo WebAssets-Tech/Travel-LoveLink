@@ -40,15 +40,13 @@ tour Area
                                         <img src="{{ asset('storage/' . $tour->banner_image) }}" alt="Image">
                                     </div>
                                 </div>
-                                @if(!empty($tour->footer_gallery))
-                                    @foreach(json_decode($tour->footer_gallery) as $image)
+                                @foreach(\App\Support\GalleryHelper::normalizeList($tour->footer_gallery) as $image)
                                     <div class="swiper-slide">
                                         <div class="tour-slider-img">
                                             <img src="{{ asset('storage/' . $image) }}" alt="img">
                                         </div>
                                     </div>
-                                    @endforeach
-                                @endif
+                                @endforeach
                             </div>
                         </div>
 
@@ -231,7 +229,7 @@ tour Area
                                     </div>
 
                                     @php
-                                        $itineraryData = json_decode($tour->itinerary, true);
+                                        $itineraryData = \App\Support\GalleryHelper::normalizeArray($tour->itinerary);
                                     @endphp
 
                                     <div class="kz-itinerary-timeline">

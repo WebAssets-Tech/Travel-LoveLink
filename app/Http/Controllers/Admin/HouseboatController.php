@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreHouseboatRequest;
 use App\Http\Requests\UpdateHouseboatRequest;
 use App\Models\Houseboat;
+use App\Support\GalleryHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -80,26 +81,12 @@ class HouseboatController extends Controller
             }
         }
 
-        $existingImages = is_array($houseboat->gallery)
-            ? $houseboat->gallery
-            : (json_decode((string) $houseboat->gallery, true) ?: []);
-
-        if ($request->has('delete_images')) {
-            foreach ($request->delete_images as $deleteImage) {
-                if (Storage::disk('public')->exists($deleteImage)) {
-                    Storage::disk('public')->delete($deleteImage);
-                }
-                $existingImages = array_values(array_diff($existingImages, [$deleteImage]));
-            }
-        }
-
-        if ($request->hasFile('additional_images')) {
-            foreach ($request->file('additional_images') as $file) {
-                $existingImages[] = $file->store('houseboat/gallery', 'public');
-            }
-        }
-
-        $data['gallery'] = array_values($existingImages);
+        $data['gallery'] = GalleryHelper::sync(
+            $houseboat->gallery,
+            $request->input('delete_images', []),
+            $request->file('additional_images', []),
+            'houseboat/gallery'
+        );
         unset($data['additional_images'], $data['delete_images']);
 
         $houseboat->update($data);
@@ -116,18 +103,7 @@ class HouseboatController extends Controller
             }
         }
 
-        $galleryImages = is_array($houseboat->gallery)
-            ? $houseboat->gallery
-            : json_decode((string) $houseboat->gallery, true);
-
-        if (is_array($galleryImages)) {
-            foreach ($galleryImages as $galleryImage) {
-                $galleryImage = str_replace('\\/', '/', (string) $galleryImage);
-                if (Storage::disk('public')->exists($galleryImage)) {
-                    Storage::disk('public')->delete($galleryImage);
-                }
-            }
-        }
+        GalleryHelper::deleteAll($houseboat->gallery);
 
         $houseboat->delete();
         Cache::forget('homepage_curated_data');

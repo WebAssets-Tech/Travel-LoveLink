@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Http\Requests\StoreActivityRequest;
 use App\Http\Requests\UpdateActivityRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -57,11 +58,12 @@ class ActivityController extends Controller
             }
         } 
         if ($request->hasFile('additional_images')) {
-            $additionalImages = [];
-            foreach ($request->file('additional_images') as $file) {
-                $additionalImages[] = $file->store('activitygallery', 'public');
-            }
-            $data['gallery'] = json_encode($additionalImages);
+            $data['gallery'] = GalleryHelper::sync(
+                null,
+                [],
+                $request->file('additional_images', []),
+                'activitygallery'
+            );
         }
         Activity::create($data); 
 
@@ -96,23 +98,13 @@ class ActivityController extends Controller
                 $data[$image] = $request->file($image)->store('activity', 'public');
             }
         } 
-        $existingImages = json_decode($activity->gallery, true) ?? [];
-
-        if ($request->has('delete_images')) {
-            foreach ($request->delete_images as $deleteImage) {
-                \Storage::disk('public')->delete($deleteImage);
-                $existingImages = array_diff($existingImages, [$deleteImage]); // Remove from array
-            }
-        }
-
-        // Add new images
-        if ($request->hasFile('additional_images')) {
-            foreach ($request->file('additional_images') as $file) {
-                $existingImages[] = $file->store('activitygallery', 'public');
-            }
-        }
-
-        $data['gallery'] = json_encode(array_values($existingImages));
+        $data['gallery'] = GalleryHelper::sync(
+            $activity->gallery,
+            $request->input('delete_images', []),
+            $request->file('additional_images', []),
+            'activitygallery'
+        );
+        unset($data['additional_images'], $data['delete_images']);
 
         $activity->update($data);
 
@@ -131,19 +123,7 @@ class ActivityController extends Controller
                 \Storage::disk('public')->delete($activity->$image);
             }
         } 
-        if (!empty($activity->gallery)) { 
-            $galleryImages = json_decode($activity->gallery, true);  
-            
-            if (is_array($galleryImages)) {
-                foreach ($galleryImages as $galleryImage) {
-                    $galleryImage = str_replace('\\/', '/', $galleryImage);  
-    
-                    if (Storage::disk('public')->exists($galleryImage)) {
-                        Storage::disk('public')->delete($galleryImage);
-                    }
-                }
-            }
-        }
+        GalleryHelper::deleteAll($activity->gallery);
     
         $activity->delete();
 

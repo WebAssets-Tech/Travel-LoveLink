@@ -133,6 +133,61 @@
                 });
             });
         </script>
+        <script>
+            document.addEventListener('click', function (event) {
+                const btn = event.target.closest('.js-remove-gallery-btn');
+                if (!btn || btn.disabled) return;
+
+                event.preventDefault();
+
+                const itemCard = btn.closest('.js-gallery-item');
+                const grid = btn.closest('.js-existing-gallery-grid');
+                const block = btn.closest('.js-existing-gallery-block');
+                const originalHtml = btn.innerHTML;
+
+                btn.disabled = true;
+                btn.innerHTML = 'Removing...';
+
+                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+                fetch("{{ route('admin.gallery.remove-image') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({
+                        model: btn.dataset.model,
+                        id: btn.dataset.id,
+                        column: btn.dataset.column,
+                        image: btn.dataset.image
+                    })
+                })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        if (!response.ok || !data.success) {
+                            throw new Error(data.message || 'Unable to remove image.');
+                        }
+                        return data;
+                    });
+                })
+                .then(function () {
+                    if (itemCard) itemCard.remove();
+                    if (grid && grid.querySelectorAll('.js-gallery-item').length === 0) {
+                        if (block) {
+                            block.innerHTML = '<div class="alert alert-light border text-muted small mb-0">No gallery images remaining.</div>';
+                        }
+                    }
+                })
+                .catch(function (error) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    alert(error.message || 'Failed to remove image. Please try again.');
+                });
+            });
+        </script>
             
     </body>
 

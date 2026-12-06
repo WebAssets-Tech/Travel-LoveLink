@@ -148,24 +148,12 @@
                                 </div>
                             </div>
 
-                            @php
-                                $existingGallery = is_array($houseboat->gallery) ? $houseboat->gallery : (json_decode((string)$houseboat->gallery, true) ?: []);
-                            @endphp
-                            @if(!empty($existingGallery))
-                                <div class="mb-3">
-                                    <label class="form-label">Existing Images</label>
-                                    <div class="row">
-                                        @foreach($existingGallery as $img)
-                                            <div class="col-md-2 mb-2">
-                                                <img src="{{ asset('storage/' . $img) }}" class="img-thumbnail" width="100">
-                                                <label class="d-block mt-1 small">
-                                                    <input type="checkbox" name="delete_images[]" value="{{ $img }}"> Delete
-                                                </label>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            @endif
+                            @include('admin.partials.existing-gallery', [
+                                'model' => 'houseboat',
+                                'record' => $houseboat,
+                                'column' => 'gallery',
+                                'label' => 'Existing Images',
+                            ])
                         </div>
                     </div>
 

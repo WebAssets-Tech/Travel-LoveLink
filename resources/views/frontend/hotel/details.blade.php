@@ -9,15 +9,7 @@
 
 @php
     // Gallery Sanitization
-    $hotelGallery = [];
-    if (!empty($hotel->gallery)) {
-        if (is_array($hotel->gallery)) {
-            $hotelGallery = $hotel->gallery;
-        } else {
-            $decoded = json_decode($hotel->gallery, true);
-            $hotelGallery = is_array($decoded) ? $decoded : [];
-        }
-    }
+    $hotelGallery = \App\Support\GalleryHelper::normalizeList($hotel->gallery);
 
     // Highlights Sanitization
     $hotelHighlights = [];

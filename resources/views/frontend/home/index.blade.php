@@ -150,7 +150,7 @@ Destinations Section
                                 <div class="dst-card dst-card-formal">
                                     <a href="{{ route('home.tour.state', $state->slug) }}" class="dst-card-media">
                                         @if($state->image)
-                                            <img src="{{ asset('storage/' . $state->image) }}" alt="{{ $state->name }}" class="dst-card-img" width="320" height="200" loading="lazy" decoding="async">
+                                            <img src="{{ asset('storage/' . $state->image) }}" alt="{{ $state->name }}" class="dst-card-img" width="320" height="200" loading="eager" decoding="async">
                                         @else
                                             <div class="dst-card-img dst-card-img-placeholder"></div>
                                         @endif
@@ -311,15 +311,15 @@ Destinations Section
                 @foreach($categories as $catIndex => $category)
                 <div class="swiper-slide">
                     <div class="kz-cat-card">
-                        <div class="kz-cat-img-wrap">
+                        <a href="{{ route('tours.by.category', $category->slug) }}" class="kz-cat-img-wrap">
                             @if($category->image)
-                                <img class="kz-cat-img" src="{{ asset('storage/' . $category->image) }}" alt="{{ $category->name }}" width="320" height="380" loading="lazy" decoding="async">
+                                <img class="kz-cat-img" src="{{ asset('storage/' . $category->image) }}" alt="{{ $category->name }}" width="320" height="380" loading="eager" decoding="async">
                             @else
                                 <div class="kz-cat-img kaw-state-img-placeholder"></div>
                             @endif
                             <span class="kz-cat-badge">Category</span>
                             <span class="kz-cat-tag"><i class="ti ti-compass"></i> Explore</span>
-                        </div>
+                        </a>
                         <div class="kz-cat-body">
                             <h3 class="kz-cat-title">
                                 <a href="{{ route('tours.by.category', $category->slug) }}">{{ $category->name }}</a>
@@ -423,15 +423,15 @@ Destinations Section
                 @foreach($destinations as $destIndex => $destination)
                 <div class="swiper-slide">
                     <div class="kz-glass-card">
-                        <div class="kz-glass-img-wrap">
+                        <a href="{{ route('destination.details', $destination->slug) }}" class="kz-glass-img-wrap">
                             @if($destination->image)
-                                <img class="kz-glass-img" src="{{ asset('storage/' . $destination->image) }}" alt="{{ $destination->name }}" width="380" height="400" loading="lazy" decoding="async">
+                                <img class="kz-glass-img" src="{{ asset('storage/' . $destination->image) }}" alt="{{ $destination->name }}" width="380" height="400" loading="eager" decoding="async">
                             @else
                                 <div class="kz-glass-img kaw-state-img-placeholder"></div>
                             @endif
                             <span class="kz-glass-badge">FEATURED</span>
                             <span class="kz-glass-count">{{ $destination->tours_count ?? 0 }} Packages</span>
-                        </div>
+                        </a>
                         <div class="kz-glass-body">
                             <h3 class="kz-glass-title">
                                 <a href="{{ route('destination.details', $destination->slug) }}">{{ $destination->name }}</a>

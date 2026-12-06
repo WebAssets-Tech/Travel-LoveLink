@@ -13,6 +13,11 @@ class UpdateDestinationWeddingRequest extends FormRequest
 
     public function rules(): array
     {
-        return (new StoreDestinationWeddingRequest())->rules();
+        return array_merge((new StoreDestinationWeddingRequest())->rules(), [
+            'additional_images' => 'nullable|array',
+            'additional_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
+            'delete_images' => 'nullable|array',
+            'delete_images.*' => 'nullable|string',
+        ]);
     }
 }

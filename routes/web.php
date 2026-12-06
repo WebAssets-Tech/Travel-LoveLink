@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\TourCategoryController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\GalleryMediaController;
 use App\Http\Controllers\Admin\TourController;
 use App\Http\Controllers\Admin\{BlogController,ContactController,YouTubeController,SliderIconController,TravelBestieController,GlobalBookingController};
 use App\Http\Controllers\Admin\PartnerController;
@@ -174,6 +175,9 @@ Route::prefix('admin')->middleware(['auth', 'verified'])->group(function () {
     // Permissions management
     Route::get('/permissions-create', [PermissionController::class, 'create']);
     Route::post('/permissions-store', [PermissionController::class, 'store']);
+
+    // Immediate AJAX gallery image removal across all Admin masters
+    Route::post('/gallery/remove-image', [GalleryMediaController::class, 'removeImage'])->name('admin.gallery.remove-image');
 
     // User-related actions
     Route::post('/clear-cache', [UserController::class, 'clearCache'])->name('user.clearCache');

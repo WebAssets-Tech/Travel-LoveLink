@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DestinationWedding;
 use App\Http\Requests\StoreDestinationWeddingRequest;
 use App\Http\Requests\UpdateDestinationWeddingRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -57,11 +58,12 @@ class DestinationWeddingController extends Controller
             }
         }
         if ($request->hasFile('additional_images')) {
-            $additionalImages = [];
-            foreach ($request->file('additional_images') as $file) {
-                $additionalImages[] = $file->store('destinationwedding/gallery', 'public');
-            }
-            $data['gallery'] = json_encode($additionalImages);
+            $data['gallery'] = GalleryHelper::sync(
+                null,
+                [],
+                $request->file('additional_images', []),
+                'destinationwedding/gallery'
+            );
         }
         DestinationWedding::create($data); 
 
@@ -96,23 +98,13 @@ class DestinationWeddingController extends Controller
                 $data[$image] = $request->file($image)->store('destinationwedding', 'public');
             }
         }
-    $existingImages = is_string($destinationwedding->gallery) ? json_decode($destinationwedding->gallery, true) : ($destinationwedding->gallery ?? []);
- 
-            if ($request->has('delete_images')) {
-                foreach ($request->delete_images as $deleteImage) {
-                    \Storage::disk('public')->delete($deleteImage);
-                    $existingImages = array_diff($existingImages, [$deleteImage]); // Remove from array
-                }
-            }
-
-            // Add new images
-            if ($request->hasFile('additional_images')) {
-                foreach ($request->file('additional_images') as $file) {
-                    $existingImages[] = $file->store('destinationwedding/gallery', 'public');
-                }
-            }
-
-            $data['gallery'] = json_encode(array_values($existingImages));
+        $data['gallery'] = GalleryHelper::sync(
+            $destinationwedding->gallery,
+            $request->input('delete_images', []),
+            $request->file('additional_images', []),
+            'destinationwedding/gallery'
+        );
+        unset($data['additional_images'], $data['delete_images']);
 
         $destinationwedding->update($data);
 
@@ -131,19 +123,7 @@ class DestinationWeddingController extends Controller
                 \Storage::disk('public')->delete($destinationwedding->$image);
             }
         }
-        if (!empty($destinationwedding->gallery)) { 
-            $galleryImages = json_decode($destinationwedding->gallery, true);  
-            
-            if (is_array($galleryImages)) {
-                foreach ($galleryImages as $galleryImage) {
-                    $galleryImage = str_replace('\\/', '/', $galleryImage);  
-    
-                    if (Storage::disk('public')->exists($galleryImage)) {
-                        Storage::disk('public')->delete($galleryImage);
-                    }
-                }
-            }
-        }
+        GalleryHelper::deleteAll($destinationwedding->gallery);
     
         $destinationwedding->delete();
 
