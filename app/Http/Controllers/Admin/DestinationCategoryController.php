@@ -52,19 +52,18 @@ class DestinationCategoryController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image', 'banner_footer_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) { 
-                // Store new image
-                $data[$image] = $request->file($image)->store('destinationcategory', 'public');
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'destinationcategory'));
+            if ($request->hasFile('additional_images')) {
+                $data['gallery'] = GalleryHelper::sync(
+                    null,
+                    [],
+                    $request->file('additional_images', []),
+                    'destinationcategorygallery'
+                );
             }
-        }
-        if ($request->hasFile('additional_images')) {
-            $data['gallery'] = GalleryHelper::sync(
-                null,
-                [],
-                $request->file('additional_images', []),
-                'destinationcategorygallery'
-            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
         DestinationCategory::create($data); 
 
@@ -89,23 +88,17 @@ class DestinationCategoryController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image', 'banner_footer_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                // Delete old image if exists
-                if (!empty($destinationcategory->$image)) {
-                    \Storage::disk('public')->delete($destinationcategory->$image);
-                }
-        
-                // Store new image
-                $data[$image] = $request->file($image)->store('destinationcategory', 'public');
-            }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'destinationcategory', $destinationcategory));
+            $data['gallery'] = GalleryHelper::sync(
+                $destinationcategory->gallery,
+                $request->input('delete_images', []),
+                $request->file('additional_images', []),
+                'destinationcategorygallery'
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
-        $data['gallery'] = GalleryHelper::sync(
-            $destinationcategory->gallery,
-            $request->input('delete_images', []),
-            $request->file('additional_images', []),
-            'destinationcategorygallery'
-        );
         unset($data['additional_images'], $data['delete_images']);
 
         $destinationcategory->update($data);

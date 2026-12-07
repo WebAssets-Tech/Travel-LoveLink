@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Gallery;
 use App\Http\Requests\StoreGalleryRequest;
 use App\Http\Requests\UpdateGalleryRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -49,8 +50,12 @@ class GalleryController extends Controller
     { 
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
-            $data['file'] = $request->file('image')->store('gallery', 'public');
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'gallery')) {
+                $data['file'] = $stored;
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         Gallery::create($data); 
@@ -74,14 +79,12 @@ class GalleryController extends Controller
     {
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
-            // Delete old image if exists
-            if ($gallery->file) {
-                \Storage::disk('public')->delete($gallery->file);
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'gallery', $gallery->file)) {
+                $data['file'] = $stored;
             }
-    
-            $imagePath = $request->file('image')->store('gallery', 'public');
-            $data['file'] = $imagePath;
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         $gallery->update($data);

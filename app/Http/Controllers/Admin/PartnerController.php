@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Partner;
 use App\Http\Requests\StorePartnerRequest;
 use App\Http\Requests\UpdatePartnerRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -49,8 +50,12 @@ class PartnerController extends Controller
     {
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('partner', 'public');
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'partner')) {
+                $data['image'] = $stored;
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         Partner::create($data); 
@@ -74,14 +79,12 @@ class PartnerController extends Controller
     {
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
-            // Delete old image if exists
-            if ($partner->image) {
-                \Storage::disk('public')->delete($partner->image);
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'partner', $partner->image)) {
+                $data['image'] = $stored;
             }
-    
-            $imagePath = $request->file('image')->store('partner', 'public');
-            $data['image'] = $imagePath;
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         $partner->update($data);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Page;
 use App\Http\Requests\StorePageRequest;
 use App\Http\Requests\UpdatePageRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -50,11 +51,10 @@ class PageController extends Controller
         $data = $request->validated();
         $images = [ 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) { 
-                // Store new image
-                $data[$image] = $request->file($image)->store('page', 'public');
-            }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'page'));
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         } 
         Page::create($data); 
 
@@ -78,16 +78,10 @@ class PageController extends Controller
         $data = $request->validated();
         $images = [ 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                // Delete old image if exists
-                if (!empty($page->$image)) {
-                    \Storage::disk('public')->delete($page->$image);
-                }
-        
-                // Store new image
-                $data[$image] = $request->file($image)->store('page', 'public');
-            }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'page', $page));
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         } 
         $page->update($data);
 

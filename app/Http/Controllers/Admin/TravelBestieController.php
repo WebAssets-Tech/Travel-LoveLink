@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller; 
 use App\Models\TravelBestie;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -56,9 +57,12 @@ class TravelBestieController extends Controller
             'status' => 'required|boolean',
         ]);
 
-        if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('treavel-bestie', 'public'); 
-            $validated['image'] = $path;
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'treavel-bestie')) {
+                $validated['image'] = $stored;
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         TravelBestie::create($validated);
@@ -88,13 +92,12 @@ class TravelBestieController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp,svg|max:2048',
         ]);
 
-        if ($request->hasFile('image')) {
-            if (!empty($travelBestie->image) && Storage::disk('public')->exists($travelBestie->image)) {
-                Storage::disk('public')->delete($travelBestie->image);
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'treavel-bestie', $travelBestie->image)) {
+                $validated['image'] = $stored;
             }
-
-            $path = $request->file('image')->store('treavel-bestie', 'public');
-            $validated['image'] = $path;
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         $travelBestie->update($validated);

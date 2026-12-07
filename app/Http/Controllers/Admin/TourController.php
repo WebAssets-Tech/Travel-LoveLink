@@ -59,24 +59,23 @@ class TourController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) { 
-                // Store new image
-                $data[$image] = $request->file($image)->store('tour', 'public');
-            }
-        } 
-        $data['gallery'] = GalleryHelper::sync(
-            null,
-            [],
-            $request->file('additional_images', []),
-            'tour/gallery'
-        );
-        $data['footer_gallery'] = GalleryHelper::sync(
-            null,
-            [],
-            $request->file('footer_images', []),
-            'tour/footergallery'
-        );
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'tour'));
+            $data['gallery'] = GalleryHelper::sync(
+                null,
+                [],
+                $request->file('additional_images', []),
+                'tour/gallery'
+            );
+            $data['footer_gallery'] = GalleryHelper::sync(
+                null,
+                [],
+                $request->file('footer_images', []),
+                'tour/footergallery'
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
         if ($request->has('itinerary')) {
             $data['itinerary'] = GalleryHelper::normalizeArray($request->input('itinerary'));
         }
@@ -129,35 +128,29 @@ class TourController extends Controller
     {     
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image'];
-
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                // Delete old image if exists
-                if (!empty($tour->$image)) {
-                    \Storage::disk('public')->delete($tour->$image);
-                }
-        
-                // Store new image
-                $data[$image] = $request->file($image)->store('tour', 'public');
-            }
-        } 
         $deleteImages = $request->input('delete_images', []);
 
-        if (!empty($tour->gallery) || $request->hasFile('additional_images')) {
-            $data['gallery'] = GalleryHelper::sync(
-                $tour->gallery,
-                $deleteImages,
-                $request->file('additional_images', []),
-                'tour/gallery'
-            );
-        }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'tour', $tour));
 
-        $data['footer_gallery'] = GalleryHelper::sync(
-            $tour->footer_gallery,
-            $deleteImages,
-            $request->file('footer_images', []),
-            'tour/footergallery'
-        );
+            if (!empty($tour->gallery) || $request->hasFile('additional_images')) {
+                $data['gallery'] = GalleryHelper::sync(
+                    $tour->gallery,
+                    $deleteImages,
+                    $request->file('additional_images', []),
+                    'tour/gallery'
+                );
+            }
+
+            $data['footer_gallery'] = GalleryHelper::sync(
+                $tour->footer_gallery,
+                $deleteImages,
+                $request->file('footer_images', []),
+                'tour/footergallery'
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
 
         if ($request->has('itinerary')) {
             $data['itinerary'] = GalleryHelper::normalizeArray($request->input('itinerary'));

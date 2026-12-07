@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use App\Http\Requests\UpdateSettingRequest;
+use App\Support\GalleryHelper;
 use Spatie\Permission\Models\Permission;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -41,76 +42,65 @@ class SettingController extends Controller
         //exit;
         $files = ['header_logo', 'footer_logo', 'favicon', 'meta_image'];
 
-        foreach ($files as $file) {
-            if ($request->hasFile($file)) {
-                // Delete old file if it exists
-                if ($setting->$file) {
-                    Storage::disk('public')->delete($setting->$file);
+        try {
+            foreach ($files as $file) {
+                if ($request->hasFile($file)) {
+                    $fileName = Auth::id() . '-' . now()->timestamp . "-$file." . $request->file($file)->extension();
+                    $filePath = GalleryHelper::storeUploadedFile($request->file($file), $file, $fileName);
+                    GalleryHelper::deletePath($setting->$file);
+                    $setting->update([$file => $filePath]);
                 }
-        
-                // Store new file
-                $fileName = Auth::id() . '-' . now()->timestamp . "-$file." . $request->file($file)->extension();
-                $filePath = $request->file($file)->storeAs($file, $fileName, 'public');
-        
-                // Update in database
-                $setting->update([$file => $filePath]);
             }
-        }
-        $updatedImages = [];
-        if ($request->has('about_images')) {
-            $existingImages = is_string($setting->about_images)    ? json_decode($setting->about_images, true)  : ($setting->about_images ?? []); // Get existing images
             $updatedImages = [];
-        
-            foreach ($request->input('about_images') as $index => $imageData) {
-                if ($request->hasFile("about_images.$index.image")) { 
-                    // If a new image is uploaded, store it
-                    $file = $request->file("about_images.$index.image");
-                    $path = $file->store('about_images', 'public');
-        
-                    $updatedImages[] = [
-                        'image' => $path,
-                        'order' => $imageData['order'] ?? 0,
-                    ];
-                } else {
-                    // If no new image is uploaded, keep the old image and update order
-                    $updatedImages[] = [
-                        'image' => $existingImages[$index]['image'] ?? null, // Keep existing image
-                        'order' => $imageData['order'] ?? 0, // Update order
-                    ];
+            if ($request->has('about_images')) {
+                $existingImages = is_string($setting->about_images) ? json_decode($setting->about_images, true) : ($setting->about_images ?? []);
+                $updatedImages = [];
+
+                foreach ($request->input('about_images') as $index => $imageData) {
+                    if ($request->hasFile("about_images.$index.image")) {
+                        $path = GalleryHelper::storeUploadedFile($request->file("about_images.$index.image"), 'about_images');
+                        $updatedImages[] = [
+                            'image' => $path,
+                            'order' => $imageData['order'] ?? 0,
+                        ];
+                    } else {
+                        $updatedImages[] = [
+                            'image' => $existingImages[$index]['image'] ?? null,
+                            'order' => $imageData['order'] ?? 0,
+                        ];
+                    }
                 }
+
+                $setting->about_images = json_encode($updatedImages);
+            } else {
+                $setting->about_images = json_encode([]);
             }
-        
-            $setting->about_images = json_encode($updatedImages);
-        } else {
-            $setting->about_images = json_encode([]);
-        }
-        
-        if ($request->has('page_bg_image')) {
-            $existingImagesa = is_string($setting->page_bg_image)    ? json_decode($setting->page_bg_image, true)  : ($setting->page_bg_image ?? []); // Get existing images
-            $updatedImagess = [];
-        
-            foreach ($request->input('page_bg_image') as $index => $imageDatas) {
-                if ($request->hasFile("page_bg_image.$index.image")) { 
-                    // If a new image is uploaded, store it
-                    $file = $request->file("page_bg_image.$index.image");
-                    $path = $file->store('pagebg', 'public');
-        
-                    $updatedImagess[] = [
-                        'image' => $path,
-                        'type' => $imageDatas['type'] ?? 0,
-                    ];
-                } else {
-                    // If no new image is uploaded, keep the old image and update order
-                    $updatedImagess[] = [
-                        'image' => $existingImagesa[$index]['image'] ?? null, // Keep existing image
-                        'type' => $imageDatas['type'] ?? 0, // Update order
-                    ];
+
+            if ($request->has('page_bg_image')) {
+                $existingImagesa = is_string($setting->page_bg_image) ? json_decode($setting->page_bg_image, true) : ($setting->page_bg_image ?? []);
+                $updatedImagess = [];
+
+                foreach ($request->input('page_bg_image') as $index => $imageDatas) {
+                    if ($request->hasFile("page_bg_image.$index.image")) {
+                        $path = GalleryHelper::storeUploadedFile($request->file("page_bg_image.$index.image"), 'pagebg');
+                        $updatedImagess[] = [
+                            'image' => $path,
+                            'type' => $imageDatas['type'] ?? 0,
+                        ];
+                    } else {
+                        $updatedImagess[] = [
+                            'image' => $existingImagesa[$index]['image'] ?? null,
+                            'type' => $imageDatas['type'] ?? 0,
+                        ];
+                    }
                 }
+
+                $setting->page_bg_image = $updatedImagess;
+            } else {
+                $setting->page_bg_image = json_encode([]);
             }
-        
-            $setting->page_bg_image = $updatedImagess;
-        } else {
-            $setting->page_bg_image = json_encode([]);
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
         
         

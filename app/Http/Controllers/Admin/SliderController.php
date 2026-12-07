@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Slider;
 use App\Http\Requests\StoreSliderRequest;
 use App\Http\Requests\UpdateSliderRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -49,8 +50,12 @@ class SliderController extends Controller
     {
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('sliders', 'public');
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'sliders')) {
+                $data['image'] = $stored;
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         Slider::create($data); 
@@ -74,14 +79,12 @@ class SliderController extends Controller
     {
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
-            // Delete old image if exists
-            if ($slider->image) {
-                \Storage::disk('public')->delete($slider->image);
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'sliders', $slider->image)) {
+                $data['image'] = $stored;
             }
-    
-            $imagePath = $request->file('image')->store('sliders', 'public');
-            $data['image'] = $imagePath;
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         $slider->update($data);

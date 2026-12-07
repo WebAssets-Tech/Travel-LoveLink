@@ -51,19 +51,18 @@ class ServiceController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image', 'banner_footer_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) { 
-                // Store new image
-                $data[$image] = $request->file($image)->store('service', 'public');
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'service'));
+            if ($request->hasFile('additional_images')) {
+                $data['gallery'] = GalleryHelper::sync(
+                    null,
+                    [],
+                    $request->file('additional_images', []),
+                    'servicegallery'
+                );
             }
-        }
-        if ($request->hasFile('additional_images')) {
-            $data['gallery'] = GalleryHelper::sync(
-                null,
-                [],
-                $request->file('additional_images', []),
-                'servicegallery'
-            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
         Service::create($data); 
 
@@ -87,23 +86,17 @@ class ServiceController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image', 'banner_footer_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                // Delete old image if exists
-                if (!empty($service->$image)) {
-                    \Storage::disk('public')->delete($service->$image);
-                }
-        
-                // Store new image
-                $data[$image] = $request->file($image)->store('service', 'public');
-            }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'service', $service));
+            $data['gallery'] = GalleryHelper::sync(
+                $service->gallery,
+                $request->input('delete_images', []),
+                $request->file('additional_images', []),
+                'servicegallery'
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
-        $data['gallery'] = GalleryHelper::sync(
-            $service->gallery,
-            $request->input('delete_images', []),
-            $request->file('additional_images', []),
-            'servicegallery'
-        );
         unset($data['additional_images'], $data['delete_images']);
 
         $service->update($data);

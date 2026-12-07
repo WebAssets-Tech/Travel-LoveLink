@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TouristGuide;
 use App\Http\Requests\StoreTouristGuideRequest;
 use App\Http\Requests\UpdateTouristGuideRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -50,11 +51,10 @@ class TouristGuideController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) { 
-                // Store new image
-                $data[$image] = $request->file($image)->store('activity', 'public');
-            }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'touristguide'));
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }  
         TouristGuide::create($data); 
 
@@ -78,16 +78,10 @@ class TouristGuideController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                // Delete old image if exists
-                if (!empty($touristguide->$image)) {
-                    \Storage::disk('public')->delete($touristguide->$image);
-                }
-        
-                // Store new image
-                $data[$image] = $request->file($image)->store('touristguide', 'public');
-            }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'touristguide', $touristguide));
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }   
 
         $touristguide->update($data);

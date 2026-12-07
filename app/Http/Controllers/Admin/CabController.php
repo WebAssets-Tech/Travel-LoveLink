@@ -54,27 +54,28 @@ class CabController extends Controller
         }
         $images = ['image', 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) { 
-                // Store new image
-                $data[$image] = $request->file($image)->store('cab', 'public');
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'cab'));
+            if ($request->hasFile('additional_images')) {
+                $data['gallery'] = GalleryHelper::sync(
+                    null,
+                    [],
+                    $request->file('additional_images', []),
+                    'destinationgallery',
+                    true
+                );
             }
-        }
-        if ($request->hasFile('additional_images')) {
-            $additionalImages = [];
-            foreach ($request->file('additional_images') as $file) {
-                $additionalImages[] = $file->store('destinationgallery', 'public');
-            }
-            $data['gallery'] = json_encode($additionalImages);
-        }
 
-        $data['footer_gallery'] = GalleryHelper::sync(
-            null,
-            [],
-            $request->file('footer_images', []),
-            'cab/footergallery',
-            true
-        );
+            $data['footer_gallery'] = GalleryHelper::sync(
+                null,
+                [],
+                $request->file('footer_images', []),
+                'cab/footergallery',
+                true
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
         Cab::create($data); 
 
         return redirect()->back() 
@@ -100,24 +101,18 @@ class CabController extends Controller
         }
         $images = ['image', 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                // Delete old image if exists
-                if (!empty($cab->$image)) {
-                    \Storage::disk('public')->delete($cab->$image);
-                }
-        
-                // Store new image
-                $data[$image] = $request->file($image)->store('cab', 'public');
-            }
-        } 
-        $data['footer_gallery'] = GalleryHelper::sync(
-            $cab->footer_gallery,
-            $request->input('delete_images', []),
-            $request->file('footer_images', []),
-            'cab/footergallery',
-            true
-        );
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'cab', $cab));
+            $data['footer_gallery'] = GalleryHelper::sync(
+                $cab->footer_gallery,
+                $request->input('delete_images', []),
+                $request->file('footer_images', []),
+                'cab/footergallery',
+                true
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
         unset($data['footer_images'], $data['delete_images']);
         $cab->update($data);
 

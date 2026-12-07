@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -35,7 +37,7 @@ class GalleryHelper
      * Store an uploaded file on the 'public' disk safely with direct move fallback.
      * Throws RuntimeException instead of returning false (which MySQL stores as "0").
      */
-    public static function storeUploadedFile(UploadedFile $file, string $folder): string
+    public static function storeUploadedFile(UploadedFile $file, string $folder, ?string $customFileName = null): string
     {
         $cleanFolder = trim(str_replace('\\', '/', $folder), '/');
         $targetDir = storage_path('app/public' . ($cleanFolder !== '' ? '/' . $cleanFolder : ''));
@@ -49,7 +51,9 @@ class GalleryHelper
 
         $stored = false;
         try {
-            $stored = $file->store($cleanFolder, 'public');
+            $stored = $customFileName !== null
+                ? $file->storeAs($cleanFolder, $customFileName, 'public')
+                : $file->store($cleanFolder, 'public');
         } catch (\Throwable $e) {
             $stored = false;
         }
@@ -58,7 +62,7 @@ class GalleryHelper
             return $stored;
         }
 
-        $filename = $file->hashName();
+        $filename = $customFileName ?? $file->hashName();
         try {
             $moved = $file->move($targetDir, $filename);
             if ($moved && is_file($targetDir . DIRECTORY_SEPARATOR . $filename)) {
@@ -70,6 +74,50 @@ class GalleryHelper
         }
 
         throw new \RuntimeException("Unable to save uploaded file into {$targetDir}. Please ensure the folder is writable on the server (chmod 775).");
+    }
+
+    /**
+     * Safely delete an existing path on the 'public' disk (ignoring empty or "0" values).
+     */
+    public static function deletePath(?string $path): void
+    {
+        if (is_string($path)) {
+            $clean = trim(str_replace('\\/', '/', $path));
+            if ($clean !== '' && $clean !== '0' && Storage::disk('public')->exists($clean)) {
+                Storage::disk('public')->delete($clean);
+            }
+        }
+    }
+
+    /**
+     * Store uploaded image fields for a request, replacing old files only after new uploads succeed.
+     */
+    public static function storeFieldsFromRequest(Request $request, array $fields, string $folder, ?Model $existing = null): array
+    {
+        $stored = [];
+        foreach ($fields as $field) {
+            if ($request->hasFile($field)) {
+                $newPath = self::storeUploadedFile($request->file($field), $folder);
+                if ($existing !== null) {
+                    self::deletePath($existing->$field ?? null);
+                }
+                $stored[$field] = $newPath;
+            }
+        }
+        return $stored;
+    }
+
+    /**
+     * Store a single uploaded field, replacing an optional previous path only after upload succeeds.
+     */
+    public static function storeSingleField(Request $request, string $inputName, string $folder, ?string $existingPath = null): ?string
+    {
+        if (!$request->hasFile($inputName)) {
+            return null;
+        }
+        $newPath = self::storeUploadedFile($request->file($inputName), $folder);
+        self::deletePath($existingPath);
+        return $newPath;
     }
     /**
      * Normalize any gallery/array attribute (null, array, single- or double-encoded JSON)

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePaymentOptionRequest;
 use App\Http\Requests\UpdatePaymentOptionRequest;
 use App\Models\PaymentOption;
+use App\Support\GalleryHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -39,8 +40,12 @@ class PaymentOptionController extends Controller
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data['status'] = $request->boolean('status', true);
 
-        if ($request->hasFile('qr_code')) {
-            $data['qr_code'] = $request->file('qr_code')->store('payment_options', 'public');
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'qr_code', 'payment_options')) {
+                $data['qr_code'] = $stored;
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         PaymentOption::create($data);
@@ -61,15 +66,16 @@ class PaymentOptionController extends Controller
         $data['status'] = $request->boolean('status', true);
 
         if ($request->boolean('remove_qr_code') && !empty($paymentOption->qr_code)) {
-            Storage::disk('public')->delete($paymentOption->qr_code);
+            GalleryHelper::deletePath($paymentOption->qr_code);
             $data['qr_code'] = null;
         }
 
-        if ($request->hasFile('qr_code')) {
-            if (!empty($paymentOption->qr_code) && Storage::disk('public')->exists($paymentOption->qr_code)) {
-                Storage::disk('public')->delete($paymentOption->qr_code);
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'qr_code', 'payment_options', $paymentOption->qr_code)) {
+                $data['qr_code'] = $stored;
             }
-            $data['qr_code'] = $request->file('qr_code')->store('payment_options', 'public');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         unset($data['remove_qr_code']);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller; 
 use App\Models\SliderIcon;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -56,9 +57,12 @@ class SliderIconController extends Controller
             'status' => 'required|boolean',
         ]);
 
-        if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('slider_icons', 'public'); 
-            $validated['image'] = $path;
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'slider_icons')) {
+                $validated['image'] = $stored;
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         SliderIcon::create($validated);
@@ -90,13 +94,12 @@ class SliderIconController extends Controller
             'image' => 'nullable|file|mimes:jpeg,png,jpg,webp,gif,svg|max:4096',
         ]);
 
-        if ($request->hasFile('image')) {
-            if ($slidericon->image && Storage::disk('public')->exists($slidericon->image)) {
-                Storage::disk('public')->delete($slidericon->image);
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'slider_icons', $slidericon->image)) {
+                $validated['image'] = $stored;
             }
-
-            $path = $request->file('image')->store('slider_icons', 'public');
-            $validated['image'] = $path;
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         $slidericon->update($validated);

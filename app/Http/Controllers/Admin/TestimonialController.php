@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Testimonial;
 use App\Http\Requests\StoreTestimonialRequest;
 use App\Http\Requests\UpdateTestimonialRequest;
+use App\Support\GalleryHelper;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -49,8 +50,12 @@ class TestimonialController extends Controller
     { 
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('testimonial', 'public');
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'testimonial')) {
+                $data['image'] = $stored;
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         Testimonial::create($data); 
@@ -74,14 +79,12 @@ class TestimonialController extends Controller
     {
         $data = $request->validated();
 
-        if ($request->hasFile('image')) {
-            // Delete old image if exists
-            if ($testimonial->image) {
-                \Storage::disk('public')->delete($testimonial->image);
+        try {
+            if ($stored = GalleryHelper::storeSingleField($request, 'image', 'testimonial', $testimonial->image)) {
+                $data['image'] = $stored;
             }
-    
-            $imagePath = $request->file('image')->store('testimonial', 'public');
-            $data['image'] = $imagePath;
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         $testimonial->update($data);

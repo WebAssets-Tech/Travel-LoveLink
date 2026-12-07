@@ -51,19 +51,18 @@ class HotelController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image', 'banner_footer_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) { 
-                // Store new image
-                $data[$image] = $request->file($image)->store('hotel', 'public');
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'hotel'));
+            if ($request->hasFile('additional_images')) {
+                $data['gallery'] = GalleryHelper::sync(
+                    null,
+                    [],
+                    $request->file('additional_images', []),
+                    'hotel/gallery'
+                );
             }
-        }
-        if ($request->hasFile('additional_images')) {
-            $data['gallery'] = GalleryHelper::sync(
-                null,
-                [],
-                $request->file('additional_images', []),
-                'hotel/gallery'
-            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
         Hotel::create($data); 
 
@@ -87,23 +86,17 @@ class HotelController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image', 'banner_footer_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                // Delete old image if exists
-                if (!empty($hotel->$image)) {
-                    \Storage::disk('public')->delete($hotel->$image);
-                }
-        
-                // Store new image
-                $data[$image] = $request->file($image)->store('hotel', 'public');
-            }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'hotel', $hotel));
+            $data['gallery'] = GalleryHelper::sync(
+                $hotel->gallery,
+                $request->input('delete_images', []),
+                $request->file('additional_images', []),
+                'hotel/gallery'
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
-        $data['gallery'] = GalleryHelper::sync(
-            $hotel->gallery,
-            $request->input('delete_images', []),
-            $request->file('additional_images', []),
-            'hotel/gallery'
-        );
         unset($data['additional_images'], $data['delete_images']);
 
         $hotel->update($data);

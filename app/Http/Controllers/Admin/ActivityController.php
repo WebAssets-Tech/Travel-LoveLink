@@ -51,19 +51,18 @@ class ActivityController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) { 
-                // Store new image
-                $data[$image] = $request->file($image)->store('activity', 'public');
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'activity'));
+            if ($request->hasFile('additional_images')) {
+                $data['gallery'] = GalleryHelper::sync(
+                    null,
+                    [],
+                    $request->file('additional_images', []),
+                    'activitygallery'
+                );
             }
-        } 
-        if ($request->hasFile('additional_images')) {
-            $data['gallery'] = GalleryHelper::sync(
-                null,
-                [],
-                $request->file('additional_images', []),
-                'activitygallery'
-            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
         Activity::create($data); 
 
@@ -87,23 +86,17 @@ class ActivityController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                // Delete old image if exists
-                if (!empty($activity->$image)) {
-                    \Storage::disk('public')->delete($activity->$image);
-                }
-        
-                // Store new image
-                $data[$image] = $request->file($image)->store('activity', 'public');
-            }
-        } 
-        $data['gallery'] = GalleryHelper::sync(
-            $activity->gallery,
-            $request->input('delete_images', []),
-            $request->file('additional_images', []),
-            'activitygallery'
-        );
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'activity', $activity));
+            $data['gallery'] = GalleryHelper::sync(
+                $activity->gallery,
+                $request->input('delete_images', []),
+                $request->file('additional_images', []),
+                'activitygallery'
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
         unset($data['additional_images'], $data['delete_images']);
 
         $activity->update($data);

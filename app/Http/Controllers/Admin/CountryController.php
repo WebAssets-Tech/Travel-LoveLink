@@ -39,18 +39,20 @@ class CountryController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image', 'banner_footer_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                $data[$image] = $request->file($image)->store('country', 'public');
-            }
-        }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'country'));
 
-        if ($request->hasFile('additional_images')) {
-            $additionalImages = [];
-            foreach ($request->file('additional_images') as $file) {
-                $additionalImages[] = $file->store('countrygallery', 'public');
+            if ($request->hasFile('additional_images')) {
+                $data['gallery'] = GalleryHelper::sync(
+                    null,
+                    [],
+                    $request->file('additional_images', []),
+                    'countrygallery',
+                    true
+                );
             }
-            $data['gallery'] = json_encode($additionalImages);
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         Country::create($data);
@@ -69,22 +71,19 @@ class CountryController extends Controller
         $data = $request->validated();
         $images = ['image', 'page_bg_image', 'banner_image', 'banner_footer_image'];
 
-        foreach ($images as $image) {
-            if ($request->hasFile($image)) {
-                if (!empty($country->$image)) {
-                    Storage::disk('public')->delete($country->$image);
-                }
-                $data[$image] = $request->file($image)->store('country', 'public');
-            }
-        }
+        try {
+            $data = array_merge($data, GalleryHelper::storeFieldsFromRequest($request, $images, 'country', $country));
 
-        $data['gallery'] = GalleryHelper::sync(
-            $country->gallery,
-            $request->input('delete_images', []),
-            $request->file('additional_images', []),
-            'countrygallery',
-            true
-        );
+            $data['gallery'] = GalleryHelper::sync(
+                $country->gallery,
+                $request->input('delete_images', []),
+                $request->file('additional_images', []),
+                'countrygallery',
+                true
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
         unset($data['additional_images'], $data['delete_images']);
 
         $country->update($data);
