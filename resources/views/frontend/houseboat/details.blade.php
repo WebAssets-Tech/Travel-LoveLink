@@ -99,7 +99,10 @@
                 <div class="kz-htld-card">
                     <div class="kz-htld-showcase-box">
                         @php
-                            $mainBanner = !empty($houseboat->banner_image) ? $houseboat->banner_image : $houseboat->image;
+                            $mainBanner = \App\Support\GalleryHelper::firstValidPath(
+                                [$houseboat->banner_image ?? null, $houseboat->image ?? null, $houseboat->page_bg_image ?? null],
+                                $houseboatGallery ?? null
+                            );
                         @endphp
                         @if(!empty($mainBanner))
                         <img src="{{ asset('storage/' . $mainBanner) }}"

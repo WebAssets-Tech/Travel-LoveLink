@@ -3,10 +3,74 @@
 namespace App\Support;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 class GalleryHelper
 {
+    /**
+     * Return the first non-empty, non-"0" image path from candidates or gallery list.
+     */
+    public static function firstValidPath(array $candidates, mixed $gallery = null): ?string
+    {
+        foreach ($candidates as $path) {
+            if (is_string($path)) {
+                $clean = trim(str_replace('\\/', '/', $path));
+                if ($clean !== '' && $clean !== '0' && strtolower($clean) !== 'null') {
+                    return $clean;
+                }
+            }
+        }
+
+        foreach (self::normalizeList($gallery) as $galleryPath) {
+            if ($galleryPath !== '' && $galleryPath !== '0' && strtolower($galleryPath) !== 'null') {
+                return $galleryPath;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Store an uploaded file on the 'public' disk safely with direct move fallback.
+     * Throws RuntimeException instead of returning false (which MySQL stores as "0").
+     */
+    public static function storeUploadedFile(UploadedFile $file, string $folder): string
+    {
+        $cleanFolder = trim(str_replace('\\', '/', $folder), '/');
+        $targetDir = storage_path('app/public' . ($cleanFolder !== '' ? '/' . $cleanFolder : ''));
+
+        if (!is_dir($targetDir)) {
+            File::ensureDirectoryExists($targetDir, 0775, true);
+        }
+        if (is_dir($targetDir) && !is_writable($targetDir)) {
+            @chmod($targetDir, 0775);
+        }
+
+        $stored = false;
+        try {
+            $stored = $file->store($cleanFolder, 'public');
+        } catch (\Throwable $e) {
+            $stored = false;
+        }
+
+        if (is_string($stored) && $stored !== '' && $stored !== '0') {
+            return $stored;
+        }
+
+        $filename = $file->hashName();
+        try {
+            $moved = $file->move($targetDir, $filename);
+            if ($moved && is_file($targetDir . DIRECTORY_SEPARATOR . $filename)) {
+                @chmod($targetDir . DIRECTORY_SEPARATOR . $filename, 0644);
+                return ($cleanFolder !== '' ? $cleanFolder . '/' : '') . $filename;
+            }
+        } catch (\Throwable $e) {
+            throw new \RuntimeException("Unable to save uploaded file into {$targetDir}: " . $e->getMessage(), 0, $e);
+        }
+
+        throw new \RuntimeException("Unable to save uploaded file into {$targetDir}. Please ensure the folder is writable on the server (chmod 775).");
+    }
     /**
      * Normalize any gallery/array attribute (null, array, single- or double-encoded JSON)
      * into a flat list of non-empty strings.
@@ -106,7 +170,7 @@ class GalleryHelper
         if (is_array($uploadedFiles)) {
             foreach ($uploadedFiles as $file) {
                 if ($file instanceof UploadedFile && $file->isValid()) {
-                    $existing[] = $file->store($folder, 'public');
+                    $existing[] = self::storeUploadedFile($file, $folder);
                 }
             }
         }

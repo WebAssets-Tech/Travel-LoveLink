@@ -138,13 +138,14 @@
                                         $rating = (float)($houseboat->star_rating ?? 5);
                                         $detailUrl = route('home.houseboatdetails', $houseboat->slug);
                                         $whatsappBookingUrl = 'https://wa.me/' . $phoneRaw . '?text=' . urlencode('Hi Love Link, I would like to inquire about booking houseboat: ' . $houseboat->name . ' at ' . ($houseboat->location ?? 'Dal Lake, Srinagar'));
+                                        $hbCardImg = \App\Support\GalleryHelper::firstValidPath([$houseboat->image ?? null, $houseboat->banner_image ?? null, $houseboat->page_bg_image ?? null], $houseboat->gallery ?? null);
                                     @endphp
                                     <div class="col-xl-3 col-lg-3 col-md-6 col-12">
                                         <div class="kz-hotel-card">
                                             <div class="kz-hotel-media">
                                                 <a href="{{ $detailUrl }}" class="d-block w-100 h-100">
-                                                    @if(!empty($houseboat->image))
-                                                        <img src="{{ asset('storage/' . $houseboat->image) }}" alt="{{ $houseboat->name }}">
+                                                    @if(!empty($hbCardImg))
+                                                        <img src="{{ asset('storage/' . $hbCardImg) }}" alt="{{ $houseboat->name }}">
                                                     @else
                                                         <div class="d-flex align-items-center justify-content-center h-100 bg-light text-muted">
                                                             <i class="fas fa-ship fa-2x"></i>
@@ -203,13 +204,14 @@
                                         $rating = (float)($houseboat->star_rating ?? 5);
                                         $detailUrl = route('home.houseboatdetails', $houseboat->slug);
                                         $whatsappBookingUrl = 'https://wa.me/' . $phoneRaw . '?text=' . urlencode('Hi Love Link, I would like to inquire about booking houseboat: ' . $houseboat->name . ' at ' . ($houseboat->location ?? 'Dal Lake, Srinagar'));
+                                        $hbCardImg = \App\Support\GalleryHelper::firstValidPath([$houseboat->image ?? null, $houseboat->banner_image ?? null, $houseboat->page_bg_image ?? null], $houseboat->gallery ?? null);
                                     @endphp
                                     <div class="col-12">
                                         <div class="kz-hotel-card-list">
                                             <div class="kz-hotel-media">
                                                 <a href="{{ $detailUrl }}" class="d-block w-100 h-100">
-                                                    @if(!empty($houseboat->image))
-                                                        <img src="{{ asset('storage/' . $houseboat->image) }}" alt="{{ $houseboat->name }}">
+                                                    @if(!empty($hbCardImg))
+                                                        <img src="{{ asset('storage/' . $hbCardImg) }}" alt="{{ $houseboat->name }}">
                                                     @else
                                                         <div class="d-flex align-items-center justify-content-center h-100 bg-light text-muted">
                                                             <i class="fas fa-ship fa-2x"></i>

@@ -564,13 +564,14 @@ Destinations Section
                         $hbLocation = !empty($hb->location) ? $hb->location : 'Dal Lake, Srinagar';
                         $hbDetailUrl = route('home.houseboatdetails', $hb->slug);
                         $hbWaUrl = 'https://wa.me/' . $wa_phone_clean . '?text=' . urlencode('Hi Love Link, I would like to inquire about booking houseboat: ' . $hb->name . ' at ' . $hbLocation);
+                        $hbImage = \App\Support\GalleryHelper::firstValidPath([$hb->image ?? null, $hb->banner_image ?? null, $hb->page_bg_image ?? null], $hb->gallery ?? null);
                     @endphp
                     <div class="swiper-slide">
                         <div class="kz-hotel-home-card">
                             <div class="kz-hotel-media">
                                 <a href="{{ $hbDetailUrl }}" class="d-block w-100 h-100">
-                                    @if(!empty($hb->image))
-                                        <img src="{{ asset('storage/' . $hb->image) }}" alt="{{ $hb->name }}" width="380" height="260" loading="lazy" decoding="async">
+                                    @if(!empty($hbImage))
+                                        <img src="{{ asset('storage/' . $hbImage) }}" alt="{{ $hb->name }}" width="380" height="260" loading="lazy" decoding="async">
                                     @else
                                         <div class="kaw-state-img-placeholder"></div>
                                     @endif

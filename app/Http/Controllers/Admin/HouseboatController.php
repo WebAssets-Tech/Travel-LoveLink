@@ -40,18 +40,24 @@ class HouseboatController extends Controller
         $data = $request->validated();
         $data['highlights'] = array_values(array_filter($request->input('highlights', []), fn ($v) => trim((string) $v) !== ''));
 
-        foreach (['image', 'page_bg_image', 'banner_image', 'banner_footer_image'] as $field) {
-            if ($request->hasFile($field)) {
-                $data[$field] = $request->file($field)->store('houseboat', 'public');
+        try {
+            foreach (['image', 'page_bg_image', 'banner_image', 'banner_footer_image'] as $field) {
+                if ($request->hasFile($field)) {
+                    $data[$field] = GalleryHelper::storeUploadedFile($request->file($field), 'houseboat');
+                }
             }
-        }
 
-        if ($request->hasFile('additional_images')) {
-            $additionalImages = [];
-            foreach ($request->file('additional_images') as $file) {
-                $additionalImages[] = $file->store('houseboat/gallery', 'public');
+            if ($request->hasFile('additional_images')) {
+                $additionalImages = [];
+                foreach ($request->file('additional_images') as $file) {
+                    if ($file && $file->isValid()) {
+                        $additionalImages[] = GalleryHelper::storeUploadedFile($file, 'houseboat/gallery');
+                    }
+                }
+                $data['gallery'] = $additionalImages;
             }
-            $data['gallery'] = $additionalImages;
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
         unset($data['additional_images']);
@@ -72,21 +78,27 @@ class HouseboatController extends Controller
         $data = $request->validated();
         $data['highlights'] = array_values(array_filter($request->input('highlights', []), fn ($v) => trim((string) $v) !== ''));
 
-        foreach (['image', 'page_bg_image', 'banner_image', 'banner_footer_image'] as $field) {
-            if ($request->hasFile($field)) {
-                if (!empty($houseboat->$field) && Storage::disk('public')->exists($houseboat->$field)) {
-                    Storage::disk('public')->delete($houseboat->$field);
+        try {
+            foreach (['image', 'page_bg_image', 'banner_image', 'banner_footer_image'] as $field) {
+                if ($request->hasFile($field)) {
+                    $storedPath = GalleryHelper::storeUploadedFile($request->file($field), 'houseboat');
+                    if (!empty($houseboat->$field) && $houseboat->$field !== '0' && Storage::disk('public')->exists($houseboat->$field)) {
+                        Storage::disk('public')->delete($houseboat->$field);
+                    }
+                    $data[$field] = $storedPath;
                 }
-                $data[$field] = $request->file($field)->store('houseboat', 'public');
             }
+
+            $data['gallery'] = GalleryHelper::sync(
+                $houseboat->gallery,
+                $request->input('delete_images', []),
+                $request->file('additional_images', []),
+                'houseboat/gallery'
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        $data['gallery'] = GalleryHelper::sync(
-            $houseboat->gallery,
-            $request->input('delete_images', []),
-            $request->file('additional_images', []),
-            'houseboat/gallery'
-        );
         unset($data['additional_images'], $data['delete_images']);
 
         $houseboat->update($data);
@@ -98,7 +110,7 @@ class HouseboatController extends Controller
     public function destroy(Houseboat $houseboat): RedirectResponse
     {
         foreach (['image', 'page_bg_image', 'banner_image', 'banner_footer_image'] as $field) {
-            if (!empty($houseboat->$field) && Storage::disk('public')->exists($houseboat->$field)) {
+            if (!empty($houseboat->$field) && $houseboat->$field !== '0' && Storage::disk('public')->exists($houseboat->$field)) {
                 Storage::disk('public')->delete($houseboat->$field);
             }
         }
