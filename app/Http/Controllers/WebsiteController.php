@@ -87,7 +87,7 @@ class WebsiteController extends Controller
             $partners = Partner::latest()->get();
             $services = Service::latest()->limit(5)->get();
             $testimonials = Testimonial::latest()->limit(5)->get();
-            $tours = Tour::NonVenue()
+            $tours = Tour::where('status', 1)
                 ->latest()
                 ->take(8)
                 ->get();
@@ -323,10 +323,9 @@ class WebsiteController extends Controller
         $domestic = $request->input('domestic');
         $orderby = $request->input('orderby', 'menu_order');
 
-        if ($domestic !== 'yes') {
-            $query = Tour::NonVenue();
-        } else {
-            $query = Tour::query()->where('domestic_trip', 'yes');
+        $query = Tour::where('status', 1);
+        if ($domestic === 'yes') {
+            $query->where('domestic_trip', 'yes');
         }
 
         $stateParam = $stateSlug ?: $request->input('state');
@@ -336,7 +335,18 @@ class WebsiteController extends Controller
                 ->orWhere('id', $stateParam)
                 ->first();
             if ($state) {
-                $query->where('state_id', $state->id);
+                $matchingCategory = TourCategory::where('slug', $state->slug)
+                    ->orWhereRaw('LOWER(name) = ?', [strtolower($state->name)])
+                    ->first();
+
+                $query->where(function ($q) use ($state, $matchingCategory) {
+                    $q->where('state_id', $state->id);
+                    if ($matchingCategory) {
+                        $q->orWhereHas('categories', function ($cq) use ($matchingCategory) {
+                            $cq->where('tour_category.id', $matchingCategory->id);
+                        });
+                    }
+                });
             }
         }
 
@@ -616,7 +626,7 @@ class WebsiteController extends Controller
             ->orWhereRaw('LOWER(name) = ?', [strtolower($category->name)])
             ->first();
 
-        $query = Tour::NonVenue()->where(function ($q) use ($category, $matchingState) {
+        $query = Tour::where('status', 1)->where(function ($q) use ($category, $matchingState) {
             $q->whereHas('categories', function ($cq) use ($category) {
                 $cq->where('tour_category.id', $category->id);
             });
