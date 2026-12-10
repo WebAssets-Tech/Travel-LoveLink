@@ -47063,3 +47063,160 @@ form.woocommerce-ordering {
     padding: 18px 16px;
   }
 }
+
+/* ==========================================================================
+   GLOBAL LARAVEL PAGINATION ALIGNMENT & RESPONSIVE PREV/NEXT FIX
+   Applies cleanly across all paginated frontend listings (.pagination, .kz-pagination-wrap, bare nav)
+   ========================================================================== */
+.pagination:has(> nav),
+.kz-pagination-wrap {
+  display: block !important;
+  width: 100% !important;
+  margin-bottom: 0 !important;
+}
+
+.pagination > nav,
+.kz-pagination-wrap > nav,
+nav:has(> .d-sm-none):has(> .d-sm-flex) {
+  display: block !important;
+  width: 100% !important;
+  margin: 28px 0 10px !important;
+}
+
+.pagination > nav ul.pagination,
+.kz-pagination-wrap nav ul.pagination,
+nav:has(> .d-sm-none) ul.pagination {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+
+.pagination > nav ul.pagination .page-item,
+.kz-pagination-wrap nav ul.pagination .page-item,
+nav:has(> .d-sm-none) ul.pagination .page-item {
+  margin: 0 !important;
+}
+
+.pagination > nav .page-item .page-link,
+.kz-pagination-wrap nav .page-item .page-link,
+nav:has(> .d-sm-none) .page-item .page-link {
+  width: auto !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #0B3D91 !important;
+  background: #ffffff !important;
+  border: 1px solid #dbe4f0 !important;
+  box-shadow: none !important;
+  transition: all 0.2s ease !important;
+}
+
+.pagination > nav .page-item.active .page-link,
+.kz-pagination-wrap nav .page-item.active .page-link,
+nav:has(> .d-sm-none) .page-item.active .page-link {
+  background: #0B3D91 !important;
+  border-color: #0B3D91 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(11, 61, 145, 0.24) !important;
+}
+
+.pagination > nav .page-item:not(.disabled):not(.active) .page-link:hover,
+.kz-pagination-wrap nav .page-item:not(.disabled):not(.active) .page-link:hover,
+nav:has(> .d-sm-none) .page-item:not(.disabled):not(.active) .page-link:hover {
+  background: #fef3c7 !important;
+  border-color: #ddab43 !important;
+  color: #855307 !important;
+}
+
+.pagination > nav .page-item.disabled .page-link,
+.kz-pagination-wrap nav .page-item.disabled .page-link,
+nav:has(> .d-sm-none) .page-item.disabled .page-link {
+  background: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed !important;
+  opacity: 0.9 !important;
+  box-shadow: none !important;
+}
+
+@media (min-width: 576px) {
+  .pagination > nav > .d-sm-flex,
+  .kz-pagination-wrap nav > .d-sm-flex,
+  nav:has(> .d-sm-none) > .d-sm-flex {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 16px !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    padding: 14px 20px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 14px rgba(11, 61, 145, 0.05) !important;
+  }
+
+  .pagination > nav > .d-sm-flex p.small.text-muted,
+  .kz-pagination-wrap nav > .d-sm-flex p.small.text-muted,
+  nav:has(> .d-sm-none) > .d-sm-flex p.small.text-muted {
+    margin: 0 !important;
+    font-size: 13.5px !important;
+    color: #475569 !important;
+    line-height: 1.4 !important;
+  }
+
+  .pagination > nav > .d-sm-flex ul.pagination,
+  .kz-pagination-wrap nav > .d-sm-flex ul.pagination,
+  nav:has(> .d-sm-none) > .d-sm-flex ul.pagination {
+    justify-content: flex-end !important;
+    flex-wrap: wrap !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .pagination > nav > .d-sm-none,
+  .kz-pagination-wrap nav > .d-sm-none,
+  nav:has(> .d-sm-none) > .d-sm-none {
+    display: flex !important;
+    width: 100% !important;
+  }
+
+  .pagination > nav > .d-sm-none ul.pagination,
+  .kz-pagination-wrap nav > .d-sm-none ul.pagination,
+  nav:has(> .d-sm-none) > .d-sm-none ul.pagination {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+
+  .pagination > nav > .d-sm-none ul.pagination .page-item,
+  .kz-pagination-wrap nav > .d-sm-none ul.pagination .page-item,
+  nav:has(> .d-sm-none) > .d-sm-none ul.pagination .page-item {
+    flex: 1 1 0 !important;
+    max-width: 170px !important;
+    margin: 0 !important;
+  }
+
+  .pagination > nav > .d-sm-none .page-item .page-link,
+  .kz-pagination-wrap nav > .d-sm-none .page-item .page-link,
+  nav:has(> .d-sm-none) > .d-sm-none .page-item .page-link {
+    width: 100% !important;
+    min-width: 112px !important;
+    height: 42px !important;
+    padding: 0 16px !important;
+    border-radius: 12px !important;
+    font-size: 13.5px !important;
+  }
+}
